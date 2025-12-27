@@ -90,7 +90,7 @@ export async function POST(request: Request) {
     const emails = subscribers.map((s) => s.email);
 
     await getResend().emails.send({
-      from: "IA News <onboarding@resend.dev>",
+      from: "IA News <newsletter@ianews.cc>",
       to: emails,
       subject,
       html: htmlContent,

@@ -29,7 +29,7 @@ export async function sendNewsletter(
 
   for (const batch of batches) {
     const result = await resend.emails.send({
-      from: "IA News <onboarding@resend.dev>",
+      from: "IA News <newsletter@ianews.cc>",
       to: batch,
       subject,
       html: htmlContent,
