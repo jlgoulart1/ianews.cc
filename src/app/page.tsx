@@ -25,13 +25,10 @@ export default async function Home() {
       {/* Hero Section */}
       <section className="mb-16 text-center">
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-          Notícias de IA,{" "}
-          <span className="text-zinc-500">resumidas por IA</span>
+          Notícias de IA
         </h1>
         <p className="mt-4 text-lg text-zinc-600 dark:text-zinc-400">
           Acompanhe as principais novidades do mundo da inteligência artificial.
-          <br />
-          Resumos gerados automaticamente para leitura rápida.
         </p>
 
         <div className="mt-8 mx-auto max-w-md">

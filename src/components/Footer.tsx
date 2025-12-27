@@ -7,10 +7,6 @@ export function Footer() {
         <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
           <div className="flex items-center gap-2">
             <span className="font-semibold">IA News</span>
-            <span className="text-zinc-400">·</span>
-            <span className="text-sm text-zinc-500">
-              Notícias de IA resumidas por IA
-            </span>
           </div>
 
           <div className="flex items-center gap-6 text-sm text-zinc-500">
@@ -30,7 +26,7 @@ export function Footer() {
         </div>
 
         <div className="mt-6 text-center text-xs text-zinc-400">
-          © {new Date().getFullYear()} IA News. Resumos gerados por Claude (Anthropic).
+          © {new Date().getFullYear()} IA News
         </div>
       </div>
     </footer>
