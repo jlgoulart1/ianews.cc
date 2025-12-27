@@ -88,7 +88,7 @@ O Google publicou sua retrospectiva de 2025 destacando avanços em oito áreas d
 **Canaltech** · 26/dez
 [Link original](https://canaltech.com.br/inteligencia-artificial/china-desafia-eua-e-agentes-autonomos-marcam-nova-fase-da-ia/)
 
-O domínio global em inteligência artificial está deixando de ser monopólio do Vale do Silício e se tornando multipolar. A China consolidou sua posição como competidora direta dos EUA, conseguindo otimizar seus softwares para contornar restrições americanas de exportação de GPUs. 2025 marca uma transformação tecnológica crucial: a transição de chatbots convencionais para "agentes autônomos de IA" capazes de executar tarefas complexas independentemente, como comprar passagens aéreas ou implementar códigos sem intervenção humana. Especialistas recomendam adotar "ceticismo crítico" para todo conteúdo digital diante da sofisticação dos deepfakes.
+O domínio global em inteligência artificial está deixando de ser monopólio do Vale do Silício e se tornando multipolar. A China consolidou sua posição como competidora direta dos EUA, conseguindo contornar restrições americanas de exportação de GPUs. 2025 marca uma transformação tecnológica crucial: a transição de chatbots convencionais para "agentes autônomos de IA" capazes de executar tarefas complexas independentemente, como comprar passagens aéreas ou implementar códigos sem intervenção humana. Especialistas recomendam adotar "ceticismo crítico" para todo conteúdo digital diante da sofisticação dos deepfakes.
 
 ---
 
