@@ -1,11 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { getResend } from "@/lib/resend";
-import { generateNewsletterIntro } from "@/lib/gemini";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
   try {
-    // Verificar secret
     const { searchParams } = new URL(request.url);
     const secret = searchParams.get("secret");
 
@@ -39,9 +37,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "Nenhum subscriber ativo" });
     }
 
-    // Gerar introdução com IA
-    const intro = await generateNewsletterIntro(news.length);
-
     // Montar HTML do email
     const htmlContent = `
 <!DOCTYPE html>
@@ -54,7 +49,7 @@ export async function POST(request: Request) {
   <h1 style="font-size: 24px; margin-bottom: 8px;">IA News</h1>
   <p style="color: #666; margin-bottom: 24px;">Seu resumo semanal de inteligência artificial</p>
 
-  <p style="font-size: 16px; line-height: 1.6; color: #333;">${intro}</p>
+  <p style="font-size: 16px; line-height: 1.6; color: #333;">Confira as ${news.length} principais notícias de IA desta semana.</p>
 
   <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;">
 
@@ -92,7 +87,6 @@ export async function POST(request: Request) {
 
     const subject = `IA News - ${today}: ${news.length} notícias da semana`;
 
-    // Enviar emails
     const emails = subscribers.map((s) => s.email);
 
     await getResend().emails.send({
@@ -102,7 +96,6 @@ export async function POST(request: Request) {
       html: htmlContent,
     });
 
-    // Registrar envio
     await prisma.newsletter.create({
       data: {
         subject,
