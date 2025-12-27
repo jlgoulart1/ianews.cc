@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getResend } from "@/lib/resend";
+import { escapeHtml, sanitizeUrl } from "@/lib/validation";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
@@ -76,13 +77,13 @@ export async function POST(request: Request) {
         ${String(index + 1).padStart(2, '0')}
       </p>
       <p style="color: #a89870; font-size: 12px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 0.5px;">
-        ${item.source} · ${new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" }).format(new Date(item.publishedAt))}
+        ${escapeHtml(item.source)} · ${new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" }).format(new Date(item.publishedAt))}
       </p>
       <h2 style="font-size: 18px; margin: 0 0 12px 0; line-height: 1.4;">
-        <a href="${item.originalUrl}" style="color: #ffd666; text-decoration: none;">${item.title}</a>
+        <a href="${sanitizeUrl(item.originalUrl)}" style="color: #ffd666; text-decoration: none;">${escapeHtml(item.title)}</a>
       </h2>
-      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">${item.summary}</p>
-      <a href="${item.originalUrl}" style="color: #ffb000; font-size: 13px; text-decoration: none; font-weight: 500;">
+      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">${escapeHtml(item.summary)}</p>
+      <a href="${sanitizeUrl(item.originalUrl)}" style="color: #ffb000; font-size: 13px; text-decoration: none; font-weight: 500;">
         Ler artigo original →
       </a>
     </div>

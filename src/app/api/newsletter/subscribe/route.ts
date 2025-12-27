@@ -1,16 +1,32 @@
 import { prisma } from "@/lib/prisma";
+import { rateLimit, getClientIP } from "@/lib/rate-limit";
+import { isValidEmail, normalizeEmail } from "@/lib/validation";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
   try {
-    const { email } = await request.json();
+    // Rate limiting: 5 tentativas por minuto por IP
+    const ip = getClientIP(request);
+    const limiter = rateLimit(`subscribe:${ip}`, { limit: 5, windowMs: 60000 });
 
-    if (!email || !email.includes("@")) {
+    if (!limiter.success) {
+      return NextResponse.json(
+        { error: "Muitas tentativas. Tente novamente em alguns segundos." },
+        { status: 429 }
+      );
+    }
+
+    const body = await request.json();
+    const rawEmail = body.email;
+
+    if (!isValidEmail(rawEmail)) {
       return NextResponse.json(
         { error: "Email inválido" },
         { status: 400 }
       );
     }
+
+    const email = normalizeEmail(rawEmail);
 
     // Verificar se já existe
     const existing = await prisma.subscriber.findUnique({
