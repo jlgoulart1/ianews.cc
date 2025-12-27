@@ -19,6 +19,7 @@
     "react-dom": "19.2.3",
     "react-email": "^5.1.0",
     "resend": "^6.6.0",
+    "rss-parser": "^3.13.0",
     "three": "^0.182.0"
   },
   "devDependencies": {
