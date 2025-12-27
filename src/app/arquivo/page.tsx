@@ -1,31 +1,20 @@
 import { prisma } from "@/lib/prisma";
-import { NewsCard } from "@/components/NewsCard";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { RetroGrid } from "@/components/RetroGrid";
 
 export const metadata: Metadata = {
   title: "Arquivo - IA News",
-  description: "Arquivo de todas as notícias de inteligência artificial.",
+  description: "Edições anteriores da newsletter IA News.",
 };
 
 export const revalidate = 300;
-
-async function getAllNews() {
-  try {
-    const news = await prisma.news.findMany({
-      orderBy: { publishedAt: "desc" },
-      take: 100,
-    });
-    return news;
-  } catch {
-    return [];
-  }
-}
 
 async function getNewsletters() {
   try {
     const newsletters = await prisma.newsletter.findMany({
       orderBy: { sentAt: "desc" },
-      take: 10,
+      take: 20,
     });
     return newsletters;
   } catch {
@@ -34,57 +23,75 @@ async function getNewsletters() {
 }
 
 export default async function ArquivoPage() {
-  const [news, newsletters] = await Promise.all([getAllNews(), getNewsletters()]);
+  const newsletters = await getNewsletters();
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12">
-      <h1 className="text-3xl font-bold tracking-tight">Arquivo</h1>
-      <p className="mt-2 text-zinc-600 dark:text-zinc-400">
-        Todas as notícias agregadas e edições anteriores da newsletter.
-      </p>
+    <>
+      <RetroGrid />
+      <main className="min-h-screen flex flex-col items-center px-6 py-16 relative z-10">
+        <div className="max-w-2xl w-full">
+          <Link
+            href="/"
+            className="inline-block px-5 py-2 text-sm font-medium rounded-full transition-all duration-200 hover:bg-amber-500/20 hover:scale-105 backdrop-blur-xl animate-in text-amber-400"
+            style={{
+              background: 'rgba(255, 176, 0, 0.1)',
+              border: '1px solid rgba(255, 176, 0, 0.3)',
+            }}
+          >
+            ← voltar
+          </Link>
 
-      {newsletters.length > 0 && (
-        <section className="mt-12">
-          <h2 className="mb-6 text-xl font-semibold">Edições da Newsletter</h2>
-          <div className="space-y-3">
-            {newsletters.map((edition) => (
-              <div
-                key={edition.id}
-                className="flex items-center justify-between rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
-              >
-                <div>
-                  <p className="font-medium">{edition.subject}</p>
-                  <p className="text-sm text-zinc-500">
-                    {edition.newsCount} notícias
-                  </p>
-                </div>
-                <time className="text-sm text-zinc-500">
-                  {new Intl.DateTimeFormat("pt-BR", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  }).format(new Date(edition.sentAt))}
-                </time>
+          <h1
+            className="mt-8 text-3xl sm:text-4xl font-bold tracking-tight animate-in text-amber-100"
+            style={{ fontFamily: 'var(--font-mono)' }}
+          >
+            EDIÇÕES PASSADAS
+          </h1>
+
+          <p className="mt-3 text-lg animate-in delay-1 text-amber-200/60">
+            Todas as newsletters enviadas.
+          </p>
+
+          <div className="mt-10 animate-in delay-2">
+            {newsletters.length > 0 ? (
+              <div className="space-y-4">
+                {newsletters.map((edition) => (
+                  <Link
+                    key={edition.id}
+                    href={`/arquivo/${edition.id}`}
+                    className="block p-5 rounded-3xl transition-all duration-200 hover:bg-amber-500/10 hover:scale-[1.02] backdrop-blur-xl"
+                    style={{
+                      background: 'rgba(255, 176, 0, 0.05)',
+                      border: '1px solid rgba(255, 176, 0, 0.2)',
+                    }}
+                  >
+                    <p className="font-medium text-amber-100">{edition.subject}</p>
+                    <div className="mt-2 flex gap-3 text-sm text-amber-200/50">
+                      <span>{edition.newsCount} notícias</span>
+                      <span>•</span>
+                      <time>
+                        {new Intl.DateTimeFormat("pt-BR", {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        }).format(new Date(edition.sentAt))}
+                      </time>
+                    </div>
+                  </Link>
+                ))}
               </div>
-            ))}
+            ) : (
+              <p className="text-amber-200/50">
+                Nenhuma edição enviada ainda.
+              </p>
+            )}
           </div>
-        </section>
-      )}
 
-      <section className="mt-12">
-        <h2 className="mb-6 text-xl font-semibold">Todas as Notícias</h2>
-        {news.length > 0 ? (
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            {news.map((item) => (
-              <NewsCard key={item.id} news={item} />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-lg border border-dashed border-zinc-300 p-12 text-center dark:border-zinc-700">
-            <p className="text-zinc-500">Nenhuma notícia no arquivo ainda.</p>
-          </div>
-        )}
-      </section>
-    </div>
+          <p className="mt-12 text-xs animate-in delay-3 text-amber-200/40">
+            curadoria feita por humanos
+          </p>
+        </div>
+      </main>
+    </>
   );
 }

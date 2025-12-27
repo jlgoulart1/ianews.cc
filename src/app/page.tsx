@@ -1,73 +1,44 @@
-import { prisma } from "@/lib/prisma";
-import { NewsCard } from "@/components/NewsCard";
 import { NewsletterForm } from "@/components/NewsletterForm";
+import { RetroGrid } from "@/components/RetroGrid";
 import Link from "next/link";
 
-export const revalidate = 300; // Revalidar a cada 5 minutos
-
-async function getLatestNews() {
-  try {
-    const news = await prisma.news.findMany({
-      orderBy: { publishedAt: "desc" },
-      take: 20,
-    });
-    return news;
-  } catch {
-    return [];
-  }
-}
-
-export default async function Home() {
-  const news = await getLatestNews();
-
+export default function Home() {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12">
-      {/* Hero Section */}
-      <section className="mb-16 text-center">
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-          Notícias de IA
-        </h1>
-        <p className="mt-4 text-lg text-zinc-600 dark:text-zinc-400">
-          Acompanhe as principais novidades do mundo da inteligência artificial.
-        </p>
+    <>
+      <RetroGrid />
+      <main className="min-h-screen flex items-center justify-center px-6 relative z-10">
+        <div className="max-w-2xl w-full text-center">
+          <h1
+            className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-tight animate-in text-amber-100"
+            style={{ fontFamily: 'var(--font-mono)' }}
+          >
+            ✉️ NOTÍCIAS SOBRE INTELIGÊNCIA ARTIFICIAL
+          </h1>
 
-        <div className="mt-8 mx-auto max-w-md">
-          <p className="mb-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">
-            Receba um resumo semanal no seu email:
+          <p className="mt-4 text-xl sm:text-2xl animate-in delay-1 text-amber-200/60">
+            em <span className="font-semibold text-amber-400">UM EMAIL</span> por semana.
           </p>
+
+        <div className="mt-10 animate-in delay-2">
           <NewsletterForm />
         </div>
-      </section>
 
-      {/* News Section */}
-      <section>
-        <div className="mb-8 flex items-center justify-between">
-          <h2 className="text-2xl font-bold">Últimas Notícias</h2>
-          <Link
-            href="/arquivo"
-            className="text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
-          >
-            Ver arquivo →
-          </Link>
-        </div>
+        <Link
+          href="/arquivo"
+          className="inline-block mt-6 px-6 py-2.5 text-sm font-medium rounded-full transition-all duration-200 hover:bg-amber-500/20 hover:scale-105 backdrop-blur-xl animate-in delay-3 text-amber-400"
+          style={{
+            background: 'rgba(255, 176, 0, 0.1)',
+            border: '1px solid rgba(255, 176, 0, 0.3)',
+          }}
+        >
+          ler edições passadas
+        </Link>
 
-        {news.length > 0 ? (
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            {news.map((item) => (
-              <NewsCard key={item.id} news={item} />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-lg border border-dashed border-zinc-300 p-12 text-center dark:border-zinc-700">
-            <p className="text-zinc-500">
-              Nenhuma notícia disponível ainda.
-            </p>
-            <p className="mt-2 text-sm text-zinc-400">
-              As notícias serão agregadas automaticamente em breve.
-            </p>
-          </div>
-        )}
-      </section>
-    </div>
+        <p className="mt-8 text-xs animate-in delay-3 text-amber-200/40">
+          curadoria feita por humanos
+        </p>
+      </div>
+    </main>
+    </>
   );
 }

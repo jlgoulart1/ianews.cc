@@ -22,21 +22,21 @@ export function NewsletterForm() {
 
       if (response.ok) {
         setStatus("success");
-        setMessage("Inscrição confirmada! Você receberá nossa newsletter toda semana.");
+        setMessage("Pronto! Você receberá nossa newsletter.");
         setEmail("");
       } else {
         setStatus("error");
-        setMessage(data.error || "Erro ao processar inscrição.");
+        setMessage(data.error || "Erro ao processar.");
       }
     } catch {
       setStatus("error");
-      setMessage("Erro de conexão. Tente novamente.");
+      setMessage("Erro de conexão.");
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 sm:flex-row">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <div className="flex gap-2">
         <input
           type="email"
           value={email}
@@ -44,24 +44,29 @@ export function NewsletterForm() {
           placeholder="seu@email.com"
           required
           disabled={status === "loading"}
-          className="flex-1 rounded-lg border border-zinc-300 bg-white px-4 py-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-500"
+          className="flex-1 px-5 py-3.5 text-base rounded-full outline-none transition-all disabled:opacity-50 placeholder:text-amber-400/50 text-amber-400 backdrop-blur-xl"
+          style={{
+            border: '1px solid rgba(255, 176, 0, 0.3)',
+            background: 'rgba(255, 176, 0, 0.05)',
+          }}
         />
         <button
           type="submit"
           disabled={status === "loading"}
-          className="rounded-lg bg-zinc-900 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-zinc-700 disabled:opacity-50 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+          className="px-7 py-3.5 text-base font-medium rounded-full transition-all duration-200 hover:bg-amber-500/30 hover:scale-105 disabled:opacity-50 backdrop-blur-xl text-amber-400"
+          style={{
+            background: 'rgba(255, 176, 0, 0.15)',
+            border: '1px solid rgba(255, 176, 0, 0.4)',
+          }}
         >
-          {status === "loading" ? "Inscrevendo..." : "Inscrever-se"}
+          {status === "loading" ? "..." : "quero ler"}
         </button>
       </div>
 
       {message && (
         <p
-          className={`text-sm ${
-            status === "success"
-              ? "text-green-600 dark:text-green-400"
-              : "text-red-600 dark:text-red-400"
-          }`}
+          className="text-sm"
+          style={{ color: status === "success" ? "#16a34a" : "#dc2626" }}
         >
           {message}
         </p>

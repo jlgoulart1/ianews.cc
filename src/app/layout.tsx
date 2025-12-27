@@ -1,24 +1,29 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
 
-const inter = Inter({
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-space",
+  weight: ["400", "500", "600", "700"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "IA News - Notícias de Inteligência Artificial",
+  title: "IA News",
   description:
-    "Notícias de IA resumidas por IA. Acompanhe as principais novidades do mundo da inteligência artificial.",
-  keywords: ["IA", "AI", "inteligência artificial", "notícias", "tecnologia"],
+    "Tudo sobre IA em um email por semana.",
+  keywords: ["IA", "AI", "inteligência artificial", "notícias", "tecnologia", "newsletter"],
   authors: [{ name: "IA News" }],
   openGraph: {
-    title: "IA News - Notícias de Inteligência Artificial",
+    title: "IA News",
     description:
-      "Notícias de IA resumidas por IA. Acompanhe as principais novidades do mundo da inteligência artificial.",
+      "Tudo sobre IA em um email por semana.",
     type: "website",
     locale: "pt_BR",
   },
@@ -31,10 +36,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
-      <body className={`${inter.variable} font-sans antialiased min-h-screen flex flex-col`}>
-        <Header />
-        <main className="flex-1">{children}</main>
-        <Footer />
+      <body className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} font-sans antialiased`}>
+        {children}
       </body>
     </html>
   );

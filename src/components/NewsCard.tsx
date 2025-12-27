@@ -12,10 +12,10 @@ export function NewsCard({ news }: NewsCardProps) {
   }).format(new Date(news.publishedAt));
 
   return (
-    <article className="group border-b border-zinc-100 py-6 last:border-b-0 dark:border-zinc-800">
+    <article className="group py-6 first:pt-0 last:pb-0">
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2 text-xs text-zinc-500">
-          <span className="font-medium text-zinc-700 dark:text-zinc-300">
+        <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+          <span className="font-medium" style={{ color: 'var(--text-secondary)' }}>
             {news.source}
           </span>
           <span>·</span>
@@ -23,25 +23,36 @@ export function NewsCard({ news }: NewsCardProps) {
           {news.category && (
             <>
               <span>·</span>
-              <span className="rounded-full bg-zinc-100 px-2 py-0.5 dark:bg-zinc-800">
+              <span
+                className="rounded-full px-2.5 py-0.5 text-xs"
+                style={{
+                  background: 'var(--glass-bg)',
+                  border: '1px solid var(--glass-border)',
+                  color: 'var(--text-secondary)'
+                }}
+              >
                 {news.category}
               </span>
             </>
           )}
         </div>
 
-        <h2 className="text-lg font-semibold leading-snug text-zinc-900 dark:text-zinc-100">
+        <h2
+          className="text-lg font-semibold leading-snug"
+          style={{ fontFamily: 'var(--font-sora)' }}
+        >
           <a
             href={news.originalUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:underline underline-offset-2"
+            className="transition-all hover:opacity-80"
+            style={{ color: 'var(--text-primary)' }}
           >
             {news.title}
           </a>
         </h2>
 
-        <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
           {news.summary}
         </p>
 
@@ -49,7 +60,8 @@ export function NewsCard({ news }: NewsCardProps) {
           href={news.originalUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:underline underline-offset-2"
+          className="inline-flex items-center gap-1.5 text-sm font-medium transition-all hover:gap-2"
+          style={{ color: 'var(--accent-primary)' }}
         >
           Ler original
           <svg
