@@ -12,11 +12,23 @@ export const revalidate = 300;
 
 async function getNewsletters() {
   try {
+    // Só mostrar newsletters enviadas há mais de 1 semana
+    const oneWeekAgo = new Date();
+    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+
     const newsletters = await prisma.newsletter.findMany({
-      orderBy: { sentAt: "desc" },
-      take: 20,
+      where: {
+        sentAt: { lte: oneWeekAgo },
+      },
+      orderBy: { sentAt: "asc" }, // Ordenar por data crescente para numerar #1, #2, etc.
+      take: 50,
     });
-    return newsletters;
+
+    // Adicionar número da edição
+    return newsletters.map((n, index) => ({
+      ...n,
+      editionNumber: index + 1,
+    }));
   } catch {
     return [];
   }
@@ -65,8 +77,19 @@ export default async function ArquivoPage() {
                       border: '1px solid rgba(255, 176, 0, 0.2)',
                     }}
                   >
-                    <p className="font-medium text-amber-100">{edition.subject}</p>
-                    <div className="mt-2 flex gap-3 text-sm text-amber-200/50">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="text-xs font-bold px-2 py-1 rounded-full"
+                        style={{
+                          background: 'rgba(255, 176, 0, 0.2)',
+                          color: '#ffb000',
+                        }}
+                      >
+                        #{edition.editionNumber}
+                      </span>
+                      <p className="font-medium text-amber-100">{edition.subject}</p>
+                    </div>
+                    <div className="mt-2 flex gap-3 text-sm text-amber-200/50 ml-10">
                       <span>{edition.newsCount} notícias</span>
                       <span>•</span>
                       <time>
