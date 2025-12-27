@@ -39,80 +39,112 @@ export default function UnsubscribePage() {
   return (
     <>
       <RetroGrid />
-      <main className="min-h-screen flex items-center justify-center px-6 py-16 relative z-10">
-        <div className="max-w-lg w-full">
-          <Link
-            href="/"
-            className="inline-block px-5 py-2 text-sm font-medium rounded-full transition-all duration-200 hover:bg-amber-500/20 hover:scale-105 backdrop-blur-xl animate-in text-amber-400"
-            style={{
-              background: 'rgba(255, 176, 0, 0.1)',
-              border: '1px solid rgba(255, 176, 0, 0.3)',
-            }}
-          >
-            ← voltar
-          </Link>
+      <main className="min-h-screen flex items-center justify-center px-6 relative z-10">
+        <div className="max-w-2xl w-full text-center">
+          {status === "success" ? (
+            <>
+              <div
+                className="text-6xl sm:text-7xl mb-6 animate-in"
+                style={{ fontFamily: 'var(--font-mono)' }}
+              >
+                👋
+              </div>
+              <h1
+                className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight animate-in text-amber-100"
+                style={{ fontFamily: 'var(--font-mono)' }}
+              >
+                ATÉ LOGO!
+              </h1>
+              <p className="mt-4 text-lg sm:text-xl animate-in delay-1 text-amber-200/60">
+                Sua inscrição foi cancelada com sucesso.
+              </p>
+              <p className="mt-2 text-base animate-in delay-1 text-amber-200/40">
+                Sentiremos sua falta. Você sempre pode voltar!
+              </p>
+              <Link
+                href="/"
+                className="inline-block mt-8 px-6 py-2.5 text-sm font-medium rounded-full transition-all duration-200 hover:bg-amber-500/20 hover:scale-105 backdrop-blur-xl animate-in delay-2 text-amber-400"
+                style={{
+                  background: 'rgba(255, 176, 0, 0.1)',
+                  border: '1px solid rgba(255, 176, 0, 0.3)',
+                }}
+              >
+                voltar ao início
+              </Link>
+            </>
+          ) : (
+            <>
+              <h1
+                className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-tight animate-in text-amber-100"
+                style={{ fontFamily: 'var(--font-mono)' }}
+              >
+                ✉️ CANCELAR INSCRIÇÃO
+              </h1>
 
-          <div className="text-center mt-10">
-            <h1
-              className="text-3xl sm:text-4xl font-bold tracking-tight animate-in text-amber-100"
-              style={{ fontFamily: 'var(--font-mono)' }}
-            >
-              CANCELAR INSCRIÇÃO
-            </h1>
-            <p className="mt-4 text-lg animate-in delay-1 text-amber-200/60">
-              Sentiremos sua falta! Confirme seu email para cancelar a newsletter.
-            </p>
-          </div>
+              <p className="mt-4 text-xl sm:text-2xl animate-in delay-1 text-amber-200/60">
+                Sentiremos sua <span className="font-semibold text-amber-400">falta</span>!
+              </p>
 
-          <div
-            className="mt-10 p-8 rounded-3xl backdrop-blur-xl animate-in delay-2"
-            style={{
-              background: 'rgba(255, 176, 0, 0.05)',
-              border: '1px solid rgba(255, 176, 0, 0.2)',
-            }}
-          >
-            <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-              <div className="flex gap-2">
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="seu@email.com"
-                  required
-                  disabled={status === "loading" || status === "success"}
-                  className="flex-1 px-5 py-3.5 text-base rounded-full outline-none transition-all disabled:opacity-50 placeholder:text-amber-400/50 text-amber-400 backdrop-blur-xl"
-                  style={{
-                    border: '1px solid rgba(255, 176, 0, 0.3)',
-                    background: 'rgba(255, 176, 0, 0.05)',
-                  }}
-                />
-                <button
-                  type="submit"
-                  disabled={status === "loading" || status === "success"}
-                  className="px-7 py-3.5 text-base font-medium rounded-full transition-all duration-200 hover:bg-red-500/30 hover:scale-105 disabled:opacity-50 backdrop-blur-xl text-red-400"
-                  style={{
-                    background: 'rgba(239, 68, 68, 0.15)',
-                    border: '1px solid rgba(239, 68, 68, 0.4)',
-                  }}
-                >
-                  {status === "loading" ? "..." : "cancelar"}
-                </button>
+              <div
+                className="mt-10 p-8 rounded-3xl backdrop-blur-xl animate-in delay-2 max-w-md mx-auto"
+                style={{
+                  background: 'rgba(255, 176, 0, 0.05)',
+                  border: '1px solid rgba(255, 176, 0, 0.2)',
+                }}
+              >
+                <p className="text-sm text-amber-200/50 mb-6">
+                  Digite seu email para confirmar o cancelamento da newsletter.
+                </p>
+                <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="seu@email.com"
+                    required
+                    disabled={status === "loading"}
+                    className="w-full px-5 py-3.5 text-base rounded-full outline-none transition-all disabled:opacity-50 placeholder:text-amber-400/50 text-amber-400 backdrop-blur-xl text-center"
+                    style={{
+                      border: '1px solid rgba(255, 176, 0, 0.3)',
+                      background: 'rgba(255, 176, 0, 0.05)',
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={status === "loading"}
+                    className="w-full px-7 py-3.5 text-base font-medium rounded-full transition-all duration-200 hover:bg-amber-500/30 hover:scale-105 disabled:opacity-50 backdrop-blur-xl text-amber-400"
+                    style={{
+                      background: 'rgba(255, 176, 0, 0.15)',
+                      border: '1px solid rgba(255, 176, 0, 0.4)',
+                    }}
+                  >
+                    {status === "loading" ? "processando..." : "cancelar inscrição"}
+                  </button>
+
+                  {status === "error" && message && (
+                    <p className="text-sm text-center mt-2 text-red-400">
+                      {message}
+                    </p>
+                  )}
+                </form>
               </div>
 
-              {message && (
-                <p
-                  className="text-sm text-center mt-2"
-                  style={{ color: status === "success" ? "#4ade80" : "#f87171" }}
-                >
-                  {message}
-                </p>
-              )}
-            </form>
-          </div>
+              <Link
+                href="/"
+                className="inline-block mt-8 px-6 py-2.5 text-sm font-medium rounded-full transition-all duration-200 hover:bg-amber-500/20 hover:scale-105 backdrop-blur-xl animate-in delay-3 text-amber-400"
+                style={{
+                  background: 'rgba(255, 176, 0, 0.1)',
+                  border: '1px solid rgba(255, 176, 0, 0.3)',
+                }}
+              >
+                ← voltar ao início
+              </Link>
 
-          <p className="mt-8 text-center text-xs animate-in delay-3 text-amber-200/40">
-            curadoria feita por humanos
-          </p>
+              <p className="mt-8 text-xs animate-in delay-3 text-amber-200/40">
+                curadoria feita por humanos
+              </p>
+            </>
+          )}
         </div>
       </main>
     </>
