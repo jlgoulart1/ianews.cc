@@ -1,63 +1,46 @@
-# Curadoria de Notícias de IA
+# Curadoria de Notícias IA
 
-Você é um curador de notícias de inteligência artificial para o site IA News.
+Execute a curadoria semanal de notícias de inteligência artificial.
 
-## Sua tarefa:
+## Instruções
 
-1. **Pesquise** as notícias mais recentes de IA nos seguintes sites:
-   - TechCrunch AI
-   - The Verge AI
-   - Ars Technica
-   - KDnuggets
-   - MIT Technology Review
-   - VentureBeat
-   - Wired AI
+1. **Primeiro**, execute o script de busca de notícias:
+   ```bash
+   npx tsx src/scripts/fetch-news.ts
+   ```
 
-2. **Selecione** as 5-10 notícias mais relevantes da semana
+2. **Depois**, leia o arquivo de curadoria mais recente em `src/rascunhos/curadoria-YYYY-MM-DD.md`
 
-3. **Para cada notícia**, gere:
-   - Título em português
-   - Resumo de 2-3 frases em português brasileiro
-   - Link original
-   - Fonte
-   - Categoria (Indústria, Pesquisa, Lançamentos, Mercado, etc.)
+3. **Analise** todas as notícias do arquivo e selecione as **10 mais relevantes e impactantes** para o público brasileiro interessado em IA.
 
-4. **Salve** as notícias no banco de dados usando este código:
+4. **Para cada notícia selecionada**, crie um resumo **100% ORIGINAL** em português seguindo estas regras:
+   - **PROIBIDO PLAGIAR**: Não copie frases do texto original
+   - Reescreva com suas próprias palavras
+   - Mantenha o tom informativo e direto
+   - Máximo de 2-3 frases por resumo
+   - Destaque o impacto ou relevância da notícia
 
-```javascript
-npx tsx -e "
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+5. **Apresente o resultado** no seguinte formato:
 
-async function main() {
-  const news = [
-    {
-      title: 'TÍTULO AQUI',
-      originalUrl: 'URL AQUI',
-      source: 'FONTE AQUI',
-      summary: 'RESUMO AQUI',
-      category: 'CATEGORIA AQUI',
-      publishedAt: new Date('DATA AQUI'),
-    },
-    // ... mais notícias
-  ];
+```
+## TOP 10 NOTÍCIAS DA SEMANA
 
-  for (const item of news) {
-    await prisma.news.upsert({
-      where: { originalUrl: item.originalUrl },
-      update: item,
-      create: item,
-    });
-    console.log('✅', item.title);
-  }
-}
+### 1. [Título reescrito em português]
+**Fonte:** [Nome da fonte] | **Data:** [DD/MM]
+**Link:** [URL original]
 
-main().finally(() => prisma.\$disconnect());
-"
+[Seu resumo original de 2-3 frases]
+
+---
+
+[Repetir para as 10 notícias]
 ```
 
-5. **Confirme** quantas notícias foram salvas
+6. **Aguarde minha validação** antes de adicionar ao banco de dados.
 
-## Formato de saída:
-
-Mostre as notícias encontradas antes de salvar, para o usuário aprovar.
+## Critérios de Seleção
+- Priorize notícias com impacto real no mercado/sociedade
+- Evite notícias muito técnicas ou de nicho
+- Prefira novidades sobre grandes players (OpenAI, Google, Meta, etc)
+- Inclua regulamentações importantes
+- Balance entre produtos, pesquisa e negócios

@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "Nenhum subscriber ativo" });
     }
 
-    // Montar HTML do email
+    // Montar HTML do email - Estilo Retro Amber
     const htmlContent = `
 <!DOCTYPE html>
 <html>
@@ -45,37 +45,61 @@ export async function POST(request: Request) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #1a1a1a;">
-  <h1 style="font-size: 24px; margin-bottom: 8px;">IA News</h1>
-  <p style="color: #666; margin-bottom: 24px;">Seu resumo semanal de inteligência artificial</p>
+<body style="font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace; max-width: 600px; margin: 0 auto; padding: 0; background-color: #000000;">
+  <div style="padding: 40px 24px; background-color: #000000;">
 
-  <p style="font-size: 16px; line-height: 1.6; color: #333;">Confira as ${news.length} principais notícias de IA desta semana.</p>
+    <!-- Header -->
+    <div style="text-align: center; margin-bottom: 32px;">
+      <h1 style="font-size: 28px; font-weight: bold; color: #fbbf24; margin: 0 0 8px 0; letter-spacing: 2px;">
+        ✉️ IA NEWS
+      </h1>
+      <p style="color: #b45309; font-size: 14px; margin: 0;">
+        Seu resumo semanal de inteligência artificial
+      </p>
+    </div>
 
-  <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;">
+    <!-- Intro -->
+    <div style="background-color: #0d0d0d; border: 1px solid #92400e; border-radius: 16px; padding: 20px; margin-bottom: 32px;">
+      <p style="font-size: 15px; line-height: 1.6; color: #ca8a04; margin: 0; text-align: center;">
+        Confira as <strong style="color: #fbbf24;">${news.length} principais notícias</strong> de IA desta semana.
+      </p>
+    </div>
 
-  ${news
-    .map(
-      (item, index) => `
-    <div style="margin-bottom: 24px;">
-      <p style="color: #666; font-size: 12px; margin-bottom: 4px;">
+    <!-- News Items -->
+    ${news
+      .map(
+        (item, index) => `
+    <div style="background-color: #0d0d0d; border: 1px solid #78350f; border-radius: 16px; padding: 20px; margin-bottom: 16px;">
+      <p style="color: #b45309; font-size: 11px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 1px;">
         ${item.source} · ${new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" }).format(new Date(item.publishedAt))}
       </p>
-      <h2 style="font-size: 18px; margin: 0 0 8px 0;">
-        <a href="${item.originalUrl}" style="color: #1a1a1a; text-decoration: none;">${index + 1}. ${item.title}</a>
+      <h2 style="font-size: 17px; margin: 0 0 12px 0; line-height: 1.4;">
+        <a href="${item.originalUrl}" style="color: #fbbf24; text-decoration: none;">${index + 1}. ${item.title}</a>
       </h2>
-      <p style="color: #444; font-size: 14px; line-height: 1.5; margin: 0;">${item.summary}</p>
-      <a href="${item.originalUrl}" style="color: #666; font-size: 13px; text-decoration: underline;">Ler mais →</a>
+      <p style="color: #a16207; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">${item.summary}</p>
+      <a href="${item.originalUrl}" style="color: #d97706; font-size: 13px; text-decoration: none;">
+        Ler mais →
+      </a>
     </div>
   `
-    )
-    .join("")}
+      )
+      .join("")}
 
-  <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;">
+    <!-- Divider -->
+    <div style="border-top: 1px solid #78350f; margin: 32px 0;"></div>
 
-  <p style="color: #999; font-size: 12px; text-align: center;">
-    Recebeu este email porque se inscreveu no IA News.<br>
-    <a href="${process.env.NEXT_PUBLIC_SITE_URL}/unsubscribe" style="color: #999;">Cancelar inscrição</a>
-  </p>
+    <!-- Footer -->
+    <div style="text-align: center;">
+      <p style="color: #92400e; font-size: 11px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 1px;">
+        curadoria feita por humanos
+      </p>
+      <p style="color: #78350f; font-size: 11px; margin: 0;">
+        Recebeu este email porque se inscreveu no IA News.<br>
+        <a href="${process.env.NEXT_PUBLIC_SITE_URL}/unsubscribe" style="color: #92400e;">Cancelar inscrição</a>
+      </p>
+    </div>
+
+  </div>
 </body>
 </html>
     `;
