@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "Nenhum subscriber ativo" });
     }
 
-    // Montar HTML do email - Estilo Retro Amber
+    // Montar HTML do email - Estilo Retro Amber com alta legibilidade
     const htmlContent = `
 <!DOCTYPE html>
 <html>
@@ -45,58 +45,64 @@ export async function POST(request: Request) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
-<body style="font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace; max-width: 600px; margin: 0 auto; padding: 0; background-color: #000000;">
-  <div style="padding: 40px 24px; background-color: #000000;">
+<body style="font-family: Menlo, Monaco, 'Courier New', monospace; max-width: 600px; margin: 0 auto; padding: 0; background-color: #0f0f0a;">
+  <div style="padding: 40px 24px; background-color: #0f0f0a;">
 
     <!-- Header -->
-    <div style="text-align: center; margin-bottom: 32px;">
-      <h1 style="font-size: 28px; font-weight: bold; color: #fbbf24; margin: 0 0 8px 0; letter-spacing: 2px;">
+    <div style="text-align: center; margin-bottom: 32px; padding-bottom: 20px; border-bottom: 1px solid #3d3820;">
+      <h1 style="font-size: 28px; font-weight: bold; color: #ffd666; margin: 0 0 8px 0; letter-spacing: 4px;">
         ✉️ IA NEWS
       </h1>
-      <p style="color: #b45309; font-size: 14px; margin: 0;">
+      <p style="color: #a89870; font-size: 13px; margin: 0; text-transform: uppercase; letter-spacing: 1px;">
         Seu resumo semanal de inteligência artificial
       </p>
     </div>
 
     <!-- Intro -->
-    <div style="background-color: #0d0d0d; border: 1px solid #92400e; border-radius: 16px; padding: 20px; margin-bottom: 32px;">
-      <p style="font-size: 15px; line-height: 1.6; color: #ca8a04; margin: 0; text-align: center;">
-        Confira as <strong style="color: #fbbf24;">${news.length} principais notícias</strong> de IA desta semana.
+    <div style="margin-bottom: 24px;">
+      <p style="font-size: 15px; line-height: 1.7; color: #e8e0c8; margin: 0;">
+        Confira as <strong style="color: #ffd666;">${news.length} principais notícias</strong> de IA desta semana.
       </p>
     </div>
+
+    <div style="border-top: 1px solid #3d3820; margin: 20px 0;"></div>
 
     <!-- News Items -->
     ${news
       .map(
         (item, index) => `
-    <div style="background-color: #0d0d0d; border: 1px solid #78350f; border-radius: 16px; padding: 20px; margin-bottom: 16px;">
-      <p style="color: #b45309; font-size: 11px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 1px;">
+    <div style="padding: 20px 0; ${index < news.length - 1 ? 'border-bottom: 1px solid #3d3820;' : ''}">
+      <p style="color: #ffb000; font-size: 11px; margin: 0 0 8px 0; letter-spacing: 2px; font-weight: bold;">
+        ${String(index + 1).padStart(2, '0')}
+      </p>
+      <p style="color: #a89870; font-size: 12px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 0.5px;">
         ${item.source} · ${new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" }).format(new Date(item.publishedAt))}
       </p>
-      <h2 style="font-size: 17px; margin: 0 0 12px 0; line-height: 1.4;">
-        <a href="${item.originalUrl}" style="color: #fbbf24; text-decoration: none;">${index + 1}. ${item.title}</a>
+      <h2 style="font-size: 18px; margin: 0 0 12px 0; line-height: 1.4;">
+        <a href="${item.originalUrl}" style="color: #ffd666; text-decoration: none;">${item.title}</a>
       </h2>
-      <p style="color: #a16207; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">${item.summary}</p>
-      <a href="${item.originalUrl}" style="color: #d97706; font-size: 13px; text-decoration: none;">
-        Ler mais →
+      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">${item.summary}</p>
+      <a href="${item.originalUrl}" style="color: #ffb000; font-size: 13px; text-decoration: none; font-weight: 500;">
+        Ler artigo original →
       </a>
     </div>
   `
       )
       .join("")}
 
-    <!-- Divider -->
-    <div style="border-top: 1px solid #78350f; margin: 32px 0;"></div>
+    <div style="border-top: 1px solid #3d3820; margin: 20px 0;"></div>
 
     <!-- Footer -->
-    <div style="text-align: center;">
-      <p style="color: #92400e; font-size: 11px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 1px;">
+    <div style="text-align: center; background-color: #1a1a12; padding: 30px; margin: 0 -24px -40px -24px;">
+      <p style="color: #a89870; font-size: 12px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 1px;">
         curadoria feita por humanos
       </p>
-      <p style="color: #78350f; font-size: 11px; margin: 0;">
-        Recebeu este email porque se inscreveu no IA News.<br>
-        <a href="${process.env.NEXT_PUBLIC_SITE_URL}/unsubscribe" style="color: #92400e;">Cancelar inscrição</a>
+      <p style="color: #a89870; font-size: 11px; margin: 0 0 12px 0; opacity: 0.7;">
+        Recebeu este email porque se inscreveu no IA News.
       </p>
+      <a href="${process.env.NEXT_PUBLIC_SITE_URL}/unsubscribe" style="color: #a89870; font-size: 11px; text-decoration: underline;">
+        Cancelar inscrição
+      </a>
     </div>
 
   </div>

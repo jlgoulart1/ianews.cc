@@ -4,13 +4,22 @@ import path from 'path';
 
 const parser = new Parser();
 
-// Fontes de RSS
+// Fontes de RSS - Internacional
 const FEEDS = [
+  // Grandes portais tech
   { name: 'TechCrunch AI', url: 'https://techcrunch.com/category/artificial-intelligence/feed/' },
   { name: 'The Verge AI', url: 'https://www.theverge.com/rss/artificial-intelligence/index.xml' },
   { name: 'Wired AI', url: 'https://www.wired.com/feed/tag/ai/latest/rss' },
   { name: 'MIT Tech Review', url: 'https://www.technologyreview.com/topic/artificial-intelligence/feed' },
-  { name: 'VentureBeat AI', url: 'https://venturebeat.com/category/ai/feed/' },
+  { name: 'Ars Technica AI', url: 'https://feeds.arstechnica.com/arstechnica/technology-lab' },
+
+  // Blogs oficiais
+  { name: 'OpenAI Blog', url: 'https://openai.com/blog/rss.xml' },
+  { name: 'Google AI Blog', url: 'https://blog.google/technology/ai/rss/' },
+  { name: 'DeepMind Blog', url: 'https://deepmind.google/blog/rss.xml' },
+
+  // Brasil
+  { name: 'Canaltech', url: 'https://canaltech.com.br/rss/inteligencia-artificial/' },
 ];
 
 async function main() {

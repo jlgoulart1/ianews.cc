@@ -144,7 +144,14 @@ Período: 20/12/2025 até 27/12/2025
 
 ---
 
-## Fonte: Wired AI (7 novidades)
+## Fonte: Wired AI (8 novidades)
+
+### So Long, GPT-5. Hello, Qwen
+- **Link:** https://www.wired.com/story/expired-tired-wired-gpt-5/
+- **Data:** 27/12/2025
+- **Resumo Original:** In the AI boom, chatbots and GPTs come and go quickly. (Remember Llama?) GPT-5 had a big year, but 2026 will be all about Qwen....
+
+---
 
 ### The Age of the All-Access AI Agent Is Here
 - **Link:** https://www.wired.com/story/expired-tired-wired-all-access-ai-agents/
@@ -212,4 +219,81 @@ Período: 20/12/2025 até 27/12/2025
 ---
 
 > Erro ao ler fonte: VentureBeat AI
+
+> Erro ao ler fonte: Reuters Tech
+
+## Fonte: OpenAI Blog (2 novidades)
+
+### One in a million: celebrating the customers shaping AI’s future
+- **Link:** https://openai.com/index/one-in-a-million-customers
+- **Data:** 21/12/2025
+- **Resumo Original:** More than one million customers around the world now use OpenAI to empower their teams and unlock new opportunities. This post highlights how companies like PayPal, Virgin Atlantic, BBVA, Cisco, Moderna, and Canva are transforming the way work gets done with AI....
+
+---
+
+### Continuously hardening ChatGPT Atlas against prompt injection
+- **Link:** https://openai.com/index/hardening-atlas-against-prompt-injection
+- **Data:** 21/12/2025
+- **Resumo Original:** OpenAI is strengthening ChatGPT Atlas against prompt injection attacks using automated red teaming trained with reinforcement learning. This proactive discover-and-patch loop helps identify novel exploits early and harden the browser agent’s defenses as AI becomes more agentic....
+
+---
+
+## Fonte: Google AI Blog (2 novidades)
+
+### Google's year in review: 8 areas with research breakthroughs in 2025
+- **Link:** https://blog.google/technology/ai/2025-research-breakthroughs/
+- **Data:** 23/12/2025
+- **Resumo Original:** This year saw new AI models, transformative products and new breakthroughs in science and robotics....
+
+---
+
+### 60 of our biggest AI announcements in 2025
+- **Link:** https://blog.google/technology/ai/google-ai-news-recap-2025/
+- **Data:** 22/12/2025
+- **Resumo Original:** Look back on Google AI news in 2025 across Gemini, Search, Pixel and more products....
+
+---
+
+> Erro ao ler fonte: Anthropic News
+
+## Fonte: DeepMind Blog (1 novidades)
+
+### Google's year in review: 8 areas with research breakthroughs in 2025
+- **Link:** https://deepmind.google/blog/googles-year-in-review-8-areas-with-research-breakthroughs-in-2025/
+- **Data:** 23/12/2025
+- **Resumo Original:** Google 2025 recap: Research breakthroughs of the year...
+
+---
+
+## Fonte: Canaltech (4 novidades)
+
+### China desafia EUA e agentes autônomos marcam nova fase da IA
+- **Link:** https://canaltech.com.br/inteligencia-artificial/china-desafia-eua-e-agentes-autonomos-marcam-nova-fase-da-ia/
+- **Data:** 26/12/2025
+- **Resumo Original:** O domínio global no desenvolvimento de inteligência artificial passa por uma transformação estrutural, deixando de concentrar-se exclusivamente no Vale do Silício para tornar-se um cenário multipolar. Fabrício Carraro, Program Manager da Alura, analisou em entrevista ao Podcast Canaltech como as res...
+
+---
+
+### 6 tendências de IA para 2026 que você precisa conhecer
+- **Link:** https://canaltech.com.br/inteligencia-artificial/6-tendencias-de-ia-para-2026-que-voce-precisa-conhecer/
+- **Data:** 25/12/2025
+- **Resumo Original:** A inteligência artificial tende a ganhar mais espaço no dia a dia das pessoas em 2026. Além da integração com celulares e navegadores, novos dispositivos e apps tendem se tornar mais integrados a recursos de IA para fazer consultas ou incrementar recursos.       O que é 'Modo IA' no Google? Veja com...
+
+---
+
+### Brasil atrai data centers de IA e debate marco regulatório no setor
+- **Link:** https://canaltech.com.br/inteligencia-artificial/brasil-atrai-data-centers-de-ia-e-debate-marco-regulatorio-no-setor/
+- **Data:** 24/12/2025
+- **Resumo Original:** A região Sul do Brasil tem se posicionado como um destino estratégico para a instalação de data centers voltados ao processamento de inteligência artificial. A disponibilidade de recursos naturais e a matriz energética são os principais atrativos para o investimento estrangeiro, embora a ausência de...
+
+---
+
+### Efeito bolha: algoritmos e IA aprofundam isolamento e polarização digital
+- **Link:** https://canaltech.com.br/inteligencia-artificial/efeito-bolha-algoritmos-e-ia-aprofundam-isolamento-e-polarizacao-digital/
+- **Data:** 24/12/2025
+- **Resumo Original:** O modo como indivíduos se informam e interagem no ambiente digital está intrinsecamente ligado ao chamado "efeito bolha", um fenômeno provocado pela arquitetura algorítmica das redes sociais. Este tema foi o centro de um debate aprofundado no podcast Canaltech, onde a redatora Viviane França convers...
+
+---
+
+> Erro ao ler fonte: Tecnoblog
 

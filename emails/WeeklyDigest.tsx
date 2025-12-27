@@ -226,4 +226,36 @@ const unsubscribeLink = {
   textDecoration: "underline",
 };
 
+// Preview props for react-email
+WeeklyDigest.PreviewProps = {
+  intro: "Esta semana trouxe avanços significativos no campo da IA, desde novos modelos de linguagem até aplicações práticas em saúde e educação.",
+  news: [
+    {
+      id: "1",
+      title: "OpenAI lança GPT-5 com capacidades multimodais avançadas",
+      summary: "O novo modelo promete revolucionar a forma como interagimos com IA, oferecendo compreensão contextual muito mais profunda e capacidade de processar vídeos em tempo real.",
+      source: "TechCrunch",
+      originalUrl: "https://example.com/news-1",
+      publishedAt: new Date().toISOString(),
+    },
+    {
+      id: "2",
+      title: "Google DeepMind anuncia avanço em diagnóstico médico por IA",
+      summary: "Sistema consegue identificar doenças raras com 95% de precisão, superando especialistas humanos em testes clínicos.",
+      source: "Nature",
+      originalUrl: "https://example.com/news-2",
+      publishedAt: new Date().toISOString(),
+    },
+    {
+      id: "3",
+      title: "Brasil lidera adoção de IA generativa na América Latina",
+      summary: "Pesquisa mostra que empresas brasileiras estão à frente na implementação de ferramentas de IA para produtividade.",
+      source: "Exame",
+      originalUrl: "https://example.com/news-3",
+      publishedAt: new Date().toISOString(),
+    },
+  ],
+  unsubscribeUrl: "https://ianews.cc/unsubscribe",
+} as WeeklyDigestProps;
+
 export default WeeklyDigest;
