@@ -41,13 +41,44 @@ export async function POST(request: Request) {
     // Montar HTML do email - Estilo Retro Amber com alta legibilidade
     const htmlContent = `
 <!DOCTYPE html>
-<html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no">
+  <title>IA News</title>
+  <!--[if mso]>
+  <noscript>
+    <xml>
+      <o:OfficeDocumentSettings>
+        <o:PixelsPerInch>96</o:PixelsPerInch>
+      </o:OfficeDocumentSettings>
+    </xml>
+  </noscript>
+  <![endif]-->
+  <style>
+    * { box-sizing: border-box; }
+    body, table, td, p, a, h1, h2 { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse; }
+    img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
+    @media only screen and (max-width: 620px) {
+      .email-container { width: 100% !important; max-width: 100% !important; }
+      .email-content { padding: 24px 16px !important; }
+      .footer-content { padding: 24px 16px !important; }
+    }
+  </style>
 </head>
-<body style="font-family: Menlo, Monaco, 'Courier New', monospace; max-width: 600px; margin: 0 auto; padding: 0; background-color: #0f0f0a;">
-  <div style="padding: 40px 24px; background-color: #0f0f0a;">
+<body style="margin: 0; padding: 0; width: 100%; background-color: #0f0f0a; font-family: Menlo, Monaco, 'Courier New', monospace;">
+  <!-- Wrapper table for full-width background -->
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0f0f0a;">
+    <tr>
+      <td align="center" style="padding: 0;">
+        <!-- Email container -->
+        <table role="presentation" class="email-container" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; width: 100%; background-color: #0f0f0a;">
+          <tr>
+            <td class="email-content" style="padding: 40px 24px;">
 
     <!-- Header -->
     <div style="text-align: center; margin-bottom: 32px; padding-bottom: 20px; border-bottom: 1px solid #3d3820;">
@@ -93,6 +124,27 @@ export async function POST(request: Request) {
 
     <div style="border-top: 1px solid #3d3820; margin: 20px 0;"></div>
 
+    <!-- No Meu Radar -->
+    <div style="padding: 24px 0;">
+      <h2 style="font-size: 18px; font-weight: bold; color: #ffd666; margin: 0 0 16px 0;">
+        🔭 No Meu Radar
+      </h2>
+      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">
+        <strong style="color: #ffd666;">Andrej Karpathy</strong>, ex-diretor de IA na Tesla e um dos nomes mais importantes no cenário mundial de inteligência artificial, postou um pensamento que gerou muita discussão no X.
+      </p>
+      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">
+        Resumidamente, Karpathy afirmou que nunca se sentiu tão atrasado enquanto programador como agora, pois a tecnologia avança rapidamente. Ele disse que sente que poderia ser <strong style="color: #ffd666;">10x mais produtivo</strong> se parasse para estudar as recentes evoluções na área.
+      </p>
+      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">
+        A postagem gerou discussão, em que alguns usuários afirmaram que se um expert da área se sente assim, imagine os demais. Houve quem até atacasse Karpathy, acusando-lhe desconhecimento e falta de competência enquanto programador.
+      </p>
+      <p style="color: #a89870; font-size: 13px; line-height: 1.6; margin: 0; font-style: italic;">
+        O fato é que IA é uma área em constante evolução e, para ficar atualizado, é necessário saber das notícias. Que bom que temos o ianews.cc, né? =D
+      </p>
+    </div>
+
+    <div style="border-top: 1px solid #3d3820; margin: 20px 0;"></div>
+
     <!-- Curiosidade -->
     <div style="padding: 24px 0;">
       <h2 style="font-size: 18px; font-weight: bold; color: #ffd666; margin: 0 0 16px 0;">
@@ -120,20 +172,26 @@ export async function POST(request: Request) {
 
     <div style="border-top: 1px solid #3d3820; margin: 20px 0;"></div>
 
-    <!-- Footer -->
-    <div style="text-align: center; background-color: #1a1a12; padding: 30px; margin: 0 -24px -40px -24px;">
-      <p style="color: #a89870; font-size: 12px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 1px;">
-        curadoria feita por humanos
-      </p>
-      <p style="color: #a89870; font-size: 11px; margin: 0 0 12px 0; opacity: 0.7;">
-        Recebeu este email porque se inscreveu no IA News.
-      </p>
-      <a href="${process.env.NEXT_PUBLIC_SITE_URL}/unsubscribe" style="color: #a89870; font-size: 11px; text-decoration: underline;">
-        Cancelar inscrição
-      </a>
-    </div>
-
-  </div>
+            </td>
+          </tr>
+          <!-- Footer -->
+          <tr>
+            <td class="footer-content" style="text-align: center; background-color: #1a1a12; padding: 30px 24px;">
+              <p style="color: #a89870; font-size: 12px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 1px; font-family: Menlo, Monaco, 'Courier New', monospace;">
+                curadoria feita por humanos
+              </p>
+              <p style="color: #a89870; font-size: 11px; margin: 0 0 12px 0; opacity: 0.7; font-family: Menlo, Monaco, 'Courier New', monospace;">
+                Recebeu este email porque se inscreveu no IA News.
+              </p>
+              <a href="${process.env.NEXT_PUBLIC_SITE_URL}/unsubscribe" style="color: #a89870; font-size: 11px; text-decoration: underline; font-family: Menlo, Monaco, 'Courier New', monospace;">
+                Cancelar inscrição
+              </a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>
     `;
