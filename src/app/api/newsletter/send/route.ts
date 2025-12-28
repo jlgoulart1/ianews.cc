@@ -205,12 +205,17 @@ export async function POST(request: Request) {
 
     const emails = subscribers.map((s) => s.email);
 
-    await getResend().emails.send({
-      from: "IA News <newsletter@ianews.cc>",
-      to: emails,
-      subject,
-      html: htmlContent,
-    });
+    // Enviar emails individualmente para proteger privacidade dos subscribers
+    const emailPromises = emails.map((email) =>
+      getResend().emails.send({
+        from: "IA News <newsletter@ianews.cc>",
+        to: email,
+        subject,
+        html: htmlContent,
+      })
+    );
+
+    await Promise.all(emailPromises);
 
     await prisma.newsletter.create({
       data: {
