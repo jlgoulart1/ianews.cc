@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "Edições anteriores da newsletter IA News.",
 };
 
-export const revalidate = 300;
+export const revalidate = 60; // 1 minuto
 
 async function getNewsletters() {
   try {

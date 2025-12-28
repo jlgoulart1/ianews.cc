@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { isAuthenticated } from "@/lib/admin-auth";
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 
 export async function GET(
   request: Request,
@@ -26,7 +27,20 @@ export async function GET(
       );
     }
 
-    return NextResponse.json({ edition });
+    // Buscar notícias que serão/foram incluídas na edição
+    const referenceDate = edition.sentAt || new Date();
+    const oneWeekAgo = new Date(referenceDate);
+    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+
+    const news = await prisma.news.findMany({
+      where: {
+        publishedAt: { gte: oneWeekAgo, lte: referenceDate },
+      },
+      orderBy: { publishedAt: "desc" },
+      take: 10,
+    });
+
+    return NextResponse.json({ edition, news });
   } catch (error) {
     console.error("Erro ao buscar edição:", error);
     return NextResponse.json(
@@ -71,6 +85,9 @@ export async function PUT(
         curiosidadeContent,
       },
     });
+
+    // Revalidar página de arquivo quando visibilidade mudar
+    revalidatePath("/arquivo");
 
     return NextResponse.json({ edition });
   } catch (error) {

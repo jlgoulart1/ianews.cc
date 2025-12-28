@@ -16,6 +16,15 @@ interface Edition {
   curiosidadeContent: string | null;
 }
 
+interface News {
+  id: string;
+  title: string;
+  summary: string;
+  source: string;
+  originalUrl: string;
+  publishedAt: string;
+}
+
 export default function EditEditionPage({
   params,
 }: {
@@ -24,6 +33,7 @@ export default function EditEditionPage({
   const { id } = use(params);
   const router = useRouter();
   const [edition, setEdition] = useState<Edition | null>(null);
+  const [news, setNews] = useState<News[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
@@ -55,6 +65,7 @@ export default function EditEditionPage({
 
       const e = data.edition;
       setEdition(e);
+      setNews(data.news || []);
       setSubject(e.subject);
       setIsPublished(e.isPublished);
       setRadarTitle(e.radarTitle || "No Meu Radar");
@@ -266,6 +277,83 @@ export default function EditEditionPage({
               color: "#e8e0c8",
             }}
           />
+        </div>
+
+        {/* Notícias */}
+        <div
+          className="p-6 rounded-2xl"
+          style={{
+            background: "rgba(255, 176, 0, 0.05)",
+            border: "1px solid rgba(255, 176, 0, 0.15)",
+          }}
+        >
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <span className="text-2xl">📰</span>
+              <h3 className="text-lg font-semibold" style={{ color: "#e8e0c8" }}>
+                Notícias ({news.length})
+              </h3>
+            </div>
+            {!isSent && (
+              <span className="text-xs" style={{ color: "rgba(232, 224, 200, 0.5)" }}>
+                Últimos 7 dias
+              </span>
+            )}
+          </div>
+          {news.length === 0 ? (
+            <p style={{ color: "rgba(232, 224, 200, 0.5)" }}>
+              Nenhuma notícia encontrada para este período.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {news.map((item, index) => (
+                <div
+                  key={item.id}
+                  className="p-4 rounded-xl"
+                  style={{
+                    background: "rgba(255, 176, 0, 0.08)",
+                    border: "1px solid rgba(255, 176, 0, 0.2)",
+                  }}
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className="text-xs font-bold px-2 py-1 rounded-full shrink-0"
+                      style={{
+                        background: "rgba(255, 176, 0, 0.2)",
+                        color: "#ffb000",
+                      }}
+                    >
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 text-xs mb-1" style={{ color: "rgba(232, 224, 200, 0.5)" }}>
+                        <span className="font-medium" style={{ color: "#ffb000" }}>{item.source}</span>
+                        <span>•</span>
+                        <span>
+                          {new Intl.DateTimeFormat("pt-BR", {
+                            day: "numeric",
+                            month: "short",
+                          }).format(new Date(item.publishedAt))}
+                        </span>
+                      </div>
+                      <a
+                        href={item.originalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium hover:underline"
+                        style={{ color: "#e8e0c8" }}
+                      >
+                        {item.title}
+                      </a>
+                      <p className="mt-1 text-sm line-clamp-2" style={{ color: "rgba(232, 224, 200, 0.6)" }}>
+                        {item.summary}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Visibilidade */}
