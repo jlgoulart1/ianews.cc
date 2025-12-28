@@ -11,6 +11,7 @@ import {
   Text,
 } from "@react-email/components";
 import type { News } from "@/types";
+import { sanitizeUrl } from "@/lib/validation";
 
 interface WeeklyDigestProps {
   intro: string;
@@ -50,12 +51,12 @@ export function WeeklyDigest({ intro, news, unsubscribeUrl }: WeeklyDigestProps)
                 }).format(new Date(item.publishedAt))}
               </Text>
               <Heading as="h2" style={h2}>
-                <Link href={item.originalUrl} style={titleLink}>
+                <Link href={sanitizeUrl(item.originalUrl)} style={titleLink}>
                   {item.title}
                 </Link>
               </Heading>
               <Text style={summary}>{item.summary}</Text>
-              <Link href={item.originalUrl} style={readMore}>
+              <Link href={sanitizeUrl(item.originalUrl)} style={readMore}>
                 Ler artigo original →
               </Link>
               {index < news.length - 1 && <Hr style={divider} />}

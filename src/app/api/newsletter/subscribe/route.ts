@@ -28,29 +28,10 @@ export async function POST(request: Request) {
 
     const email = normalizeEmail(rawEmail);
 
-    // Verificar se já existe
-    const existing = await prisma.subscriber.findUnique({
+    await prisma.subscriber.upsert({
       where: { email },
-    });
-
-    if (existing) {
-      if (existing.active) {
-        return NextResponse.json(
-          { error: "Este email já está inscrito" },
-          { status: 400 }
-        );
-      }
-      // Reativar inscrição
-      await prisma.subscriber.update({
-        where: { email },
-        data: { active: true },
-      });
-      return NextResponse.json({ success: true, reactivated: true });
-    }
-
-    // Criar nova inscrição
-    await prisma.subscriber.create({
-      data: { email },
+      update: { active: true },
+      create: { email },
     });
 
     return NextResponse.json({ success: true });

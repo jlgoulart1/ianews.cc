@@ -1,6 +1,7 @@
 import { getResend } from "@/lib/resend";
 import { prisma } from "@/lib/prisma";
 import { rateLimit, getClientIP } from "@/lib/rate-limit";
+import { signUnsubscribeToken } from "@/lib/unsubscribe-token";
 import { escapeHtml, sanitizeUrl } from "@/lib/validation";
 import { NextResponse } from "next/server";
 
@@ -46,6 +47,15 @@ export async function POST(request: Request) {
     if (news.length === 0) {
       return NextResponse.json({ error: "Nenhuma notícia encontrada" }, { status: 400 });
     }
+
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+    if (!siteUrl) {
+      throw new Error("NEXT_PUBLIC_SITE_URL não configurada");
+    }
+
+    const token = signUnsubscribeToken(email);
+    const unsubscribeUrl = new URL("/unsubscribe", siteUrl);
+    unsubscribeUrl.searchParams.set("token", token);
 
     const htmlContent = `
 <!DOCTYPE html>
@@ -136,7 +146,7 @@ export async function POST(request: Request) {
       <p style="color: #a89870; font-size: 11px; margin: 0 0 12px 0; opacity: 0.7;">
         Recebeu este email porque se inscreveu no IA News.
       </p>
-      <a href="${process.env.NEXT_PUBLIC_SITE_URL}/unsubscribe" style="color: #a89870; font-size: 11px; text-decoration: underline;">
+      <a href="${unsubscribeUrl.toString()}" style="color: #a89870; font-size: 11px; text-decoration: underline;">
         Cancelar inscrição
       </a>
     </div>

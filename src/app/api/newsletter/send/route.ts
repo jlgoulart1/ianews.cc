@@ -1,14 +1,28 @@
 import { prisma } from "@/lib/prisma";
 import { getResend } from "@/lib/resend";
+import { signUnsubscribeToken } from "@/lib/unsubscribe-token";
 import { escapeHtml, sanitizeUrl } from "@/lib/validation";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const secret = searchParams.get("secret");
+    const querySecret = searchParams.get("secret");
+    const authHeader = request.headers.get("authorization");
+    const headerSecret = authHeader?.startsWith("Bearer ")
+      ? authHeader.slice("Bearer ".length)
+      : null;
+    const cronSecret = process.env.CRON_SECRET;
 
-    if (secret !== process.env.CRON_SECRET) {
+    const isVercelCron = request.headers.get("x-vercel-cron") === "1";
+    const isAuthorized =
+      isVercelCron ||
+      (!!cronSecret &&
+        (querySecret === cronSecret ||
+          headerSecret === cronSecret ||
+          request.headers.get("x-cron-secret") === cronSecret));
+
+    if (!isAuthorized) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -38,8 +52,35 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "Nenhum subscriber ativo" });
     }
 
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+    if (!siteUrl) {
+      throw new Error("NEXT_PUBLIC_SITE_URL não configurada");
+    }
+
+    const newsItemsHtml = news
+      .map(
+        (item, index) => `
+    <div style="padding: 20px 0; ${index < news.length - 1 ? 'border-bottom: 1px solid #3d3820;' : ''}">
+      <p style="color: #ffb000; font-size: 11px; margin: 0 0 8px 0; letter-spacing: 2px; font-weight: bold;">
+        ${String(index + 1).padStart(2, '0')}
+      </p>
+      <p style="color: #a89870; font-size: 12px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 0.5px;">
+        ${escapeHtml(item.source)} · ${new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" }).format(new Date(item.publishedAt))}
+      </p>
+      <h2 style="font-size: 18px; margin: 0 0 12px 0; line-height: 1.4;">
+        <a href="${sanitizeUrl(item.originalUrl)}" style="color: #ffd666; text-decoration: none;">${escapeHtml(item.title)}</a>
+      </h2>
+      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">${escapeHtml(item.summary)}</p>
+      <a href="${sanitizeUrl(item.originalUrl)}" style="color: #ffb000; font-size: 13px; text-decoration: none; font-weight: 500;">
+        Ler artigo original →
+      </a>
+    </div>
+  `
+      )
+      .join("");
+
     // Montar HTML do email - Estilo Retro Amber com alta legibilidade
-    const htmlContent = `
+    const renderHtml = (unsubscribeUrl: string) => `
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" lang="pt-BR">
 <head>
@@ -100,27 +141,7 @@ export async function POST(request: Request) {
     <div style="border-top: 1px solid #3d3820; margin: 20px 0;"></div>
 
     <!-- News Items -->
-    ${news
-      .map(
-        (item, index) => `
-    <div style="padding: 20px 0; ${index < news.length - 1 ? 'border-bottom: 1px solid #3d3820;' : ''}">
-      <p style="color: #ffb000; font-size: 11px; margin: 0 0 8px 0; letter-spacing: 2px; font-weight: bold;">
-        ${String(index + 1).padStart(2, '0')}
-      </p>
-      <p style="color: #a89870; font-size: 12px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 0.5px;">
-        ${escapeHtml(item.source)} · ${new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" }).format(new Date(item.publishedAt))}
-      </p>
-      <h2 style="font-size: 18px; margin: 0 0 12px 0; line-height: 1.4;">
-        <a href="${sanitizeUrl(item.originalUrl)}" style="color: #ffd666; text-decoration: none;">${escapeHtml(item.title)}</a>
-      </h2>
-      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">${escapeHtml(item.summary)}</p>
-      <a href="${sanitizeUrl(item.originalUrl)}" style="color: #ffb000; font-size: 13px; text-decoration: none; font-weight: 500;">
-        Ler artigo original →
-      </a>
-    </div>
-  `
-      )
-      .join("")}
+    ${newsItemsHtml}
 
     <div style="border-top: 1px solid #3d3820; margin: 20px 0;"></div>
 
@@ -183,7 +204,7 @@ export async function POST(request: Request) {
               <p style="color: #a89870; font-size: 11px; margin: 0 0 12px 0; opacity: 0.7; font-family: Menlo, Monaco, 'Courier New', monospace;">
                 Recebeu este email porque se inscreveu no IA News.
               </p>
-              <a href="${process.env.NEXT_PUBLIC_SITE_URL}/unsubscribe" style="color: #a89870; font-size: 11px; text-decoration: underline; font-family: Menlo, Monaco, 'Courier New', monospace;">
+              <a href="${unsubscribeUrl}" style="color: #a89870; font-size: 11px; text-decoration: underline; font-family: Menlo, Monaco, 'Courier New', monospace;">
                 Cancelar inscrição
               </a>
             </td>
@@ -206,14 +227,18 @@ export async function POST(request: Request) {
     const emails = subscribers.map((s) => s.email);
 
     // Enviar emails individualmente para proteger privacidade dos subscribers
-    const emailPromises = emails.map((email) =>
-      getResend().emails.send({
+    const emailPromises = emails.map((email) => {
+      const token = signUnsubscribeToken(email);
+      const unsubscribeUrl = new URL("/unsubscribe", siteUrl);
+      unsubscribeUrl.searchParams.set("token", token);
+
+      return getResend().emails.send({
         from: "IA News <newsletter@ianews.cc>",
         to: email,
         subject,
-        html: htmlContent,
-      })
-    );
+        html: renderHtml(unsubscribeUrl.toString()),
+      });
+    });
 
     await Promise.all(emailPromises);
 

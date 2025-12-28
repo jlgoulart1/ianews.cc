@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { sanitizeUrl } from "@/lib/validation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -107,7 +108,7 @@ export default async function EdicaoPage({
               news.map((item) => (
                 <a
                   key={item.id}
-                  href={item.originalUrl}
+                  href={sanitizeUrl(item.originalUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="block p-5 rounded-3xl transition-all duration-200 hover:bg-amber-500/10 hover:scale-[1.02] backdrop-blur-xl"

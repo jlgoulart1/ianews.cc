@@ -1,40 +1,59 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { RetroGrid } from "@/components/RetroGrid";
 import Link from "next/link";
 
 export default function UnsubscribePage() {
-  const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const searchParams = useSearchParams();
+  const token = searchParams.get("token");
+  const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
   const [message, setMessage] = useState("");
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setStatus("loading");
+  useEffect(() => {
+    let cancelled = false;
 
-    try {
-      const response = await fetch("/api/newsletter/unsubscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setStatus("success");
-        setMessage("Inscrição cancelada. Você não receberá mais emails.");
-        setEmail("");
-      } else {
-        setStatus("error");
-        setMessage(data.error || "Erro ao processar.");
+    const unsubscribe = async () => {
+      if (!token) {
+        if (!cancelled) {
+          setStatus("error");
+          setMessage("Link inválido ou expirado.");
+        }
+        return;
       }
-    } catch {
-      setStatus("error");
-      setMessage("Erro de conexão.");
-    }
-  };
+
+      try {
+        const response = await fetch("/api/newsletter/unsubscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token }),
+        });
+
+        const data = await response.json();
+
+        if (cancelled) return;
+
+        if (response.ok) {
+          setStatus("success");
+          setMessage("Inscrição cancelada. Você não receberá mais emails.");
+        } else {
+          setStatus("error");
+          setMessage(data.error || "Erro ao processar.");
+        }
+      } catch {
+        if (cancelled) return;
+        setStatus("error");
+        setMessage("Erro de conexão.");
+      }
+    };
+
+    unsubscribe();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   return (
     <>
@@ -82,7 +101,11 @@ export default function UnsubscribePage() {
               </h1>
 
               <p className="mt-4 text-xl sm:text-2xl animate-in delay-1 text-amber-200/60">
-                Sentiremos sua <span className="font-semibold text-amber-400">falta</span>!
+                {status === "loading" ? "Processando seu cancelamento..." : "Sentiremos sua "}
+                {status !== "loading" && (
+                  <span className="font-semibold text-amber-400">falta</span>
+                )}
+                {status !== "loading" && "!"}
               </p>
 
               <div
@@ -92,41 +115,15 @@ export default function UnsubscribePage() {
                   border: '1px solid rgba(255, 176, 0, 0.2)',
                 }}
               >
-                <p className="text-sm text-amber-200/50 mb-6">
-                  Digite seu email para confirmar o cancelamento da newsletter.
-                </p>
-                <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="seu@email.com"
-                    required
-                    disabled={status === "loading"}
-                    className="w-full px-5 py-3.5 text-base rounded-full outline-none transition-all disabled:opacity-50 placeholder:text-amber-400/50 text-amber-400 backdrop-blur-xl text-center"
-                    style={{
-                      border: '1px solid rgba(255, 176, 0, 0.3)',
-                      background: 'rgba(255, 176, 0, 0.05)',
-                    }}
-                  />
-                  <button
-                    type="submit"
-                    disabled={status === "loading"}
-                    className="w-full px-7 py-3.5 text-base font-medium rounded-full transition-all duration-200 hover:bg-amber-500/30 hover:scale-105 disabled:opacity-50 backdrop-blur-xl text-amber-400"
-                    style={{
-                      background: 'rgba(255, 176, 0, 0.15)',
-                      border: '1px solid rgba(255, 176, 0, 0.4)',
-                    }}
-                  >
-                    {status === "loading" ? "processando..." : "cancelar inscrição"}
-                  </button>
-
-                  {status === "error" && message && (
-                    <p className="text-sm text-center mt-2 text-red-400">
-                      {message}
-                    </p>
-                  )}
-                </form>
+                {status === "loading" ? (
+                  <p className="text-sm text-amber-200/50">
+                    Aguarde um instante...
+                  </p>
+                ) : (
+                  <p className="text-sm text-amber-200/50">
+                    {message || "Não foi possível processar seu pedido."}
+                  </p>
+                )}
               </div>
 
               <Link

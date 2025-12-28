@@ -69,8 +69,18 @@ export function rateLimit(
 
 // Helper para extrair IP da requisição
 export function getClientIP(request: Request): string {
+  const vercelIP = request.headers.get("x-vercel-ip");
+  const vercelForwarded = request.headers.get("x-vercel-forwarded-for");
   const forwarded = request.headers.get("x-forwarded-for");
   const realIP = request.headers.get("x-real-ip");
+
+  if (vercelIP) {
+    return vercelIP;
+  }
+
+  if (vercelForwarded) {
+    return vercelForwarded.split(",")[0].trim();
+  }
 
   if (forwarded) {
     return forwarded.split(",")[0].trim();

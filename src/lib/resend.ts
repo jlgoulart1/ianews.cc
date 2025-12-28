@@ -18,23 +18,22 @@ export async function sendNewsletter(
   htmlContent: string
 ) {
   const resend = getResend();
-  const batchSize = 50;
-  const batches = [];
-
-  for (let i = 0; i < to.length; i += batchSize) {
-    batches.push(to.slice(i, i + batchSize));
-  }
-
+  const batchSize = 25;
   const results = [];
 
-  for (const batch of batches) {
-    const result = await resend.emails.send({
-      from: "IA News <newsletter@ianews.cc>",
-      to: batch,
-      subject,
-      html: htmlContent,
-    });
-    results.push(result);
+  for (let i = 0; i < to.length; i += batchSize) {
+    const batch = to.slice(i, i + batchSize);
+    const batchResults = await Promise.all(
+      batch.map((email) =>
+        resend.emails.send({
+          from: "IA News <newsletter@ianews.cc>",
+          to: email,
+          subject,
+          html: htmlContent,
+        })
+      )
+    );
+    results.push(...batchResults);
   }
 
   return results;

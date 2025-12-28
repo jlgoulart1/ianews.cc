@@ -1,4 +1,5 @@
 import type { News } from "@/types";
+import { sanitizeUrl } from "@/lib/validation";
 
 interface NewsCardProps {
   news: News;
@@ -10,6 +11,7 @@ export function NewsCard({ news }: NewsCardProps) {
     month: "short",
     year: "numeric",
   }).format(new Date(news.publishedAt));
+  const safeUrl = sanitizeUrl(news.originalUrl);
 
   return (
     <article className="group py-6 first:pt-0 last:pb-0">
@@ -42,7 +44,7 @@ export function NewsCard({ news }: NewsCardProps) {
           style={{ fontFamily: 'var(--font-sora)' }}
         >
           <a
-            href={news.originalUrl}
+            href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="transition-all hover:opacity-80"
@@ -57,7 +59,7 @@ export function NewsCard({ news }: NewsCardProps) {
         </p>
 
         <a
-          href={news.originalUrl}
+          href={safeUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 text-sm font-medium transition-all hover:gap-2"

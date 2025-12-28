@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { rateLimit, getClientIP } from "@/lib/rate-limit";
-import { isValidEmail, normalizeEmail } from "@/lib/validation";
+import { verifyUnsubscribeToken } from "@/lib/unsubscribe-token";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
@@ -16,14 +16,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
-    const rawEmail = body.email;
+    const body = await request.json().catch(() => ({}));
+    const token = typeof body.token === "string" ? body.token : "";
+    const email = verifyUnsubscribeToken(token);
 
-    if (!isValidEmail(rawEmail)) {
-      return NextResponse.json({ error: "Email inválido" }, { status: 400 });
+    if (!email) {
+      return NextResponse.json({ error: "Link inválido" }, { status: 400 });
     }
-
-    const email = normalizeEmail(rawEmail);
 
     // Tenta atualizar o subscriber se existir
     // Não revelamos se o email existe ou não (prevenção de enumeração)
