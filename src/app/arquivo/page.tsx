@@ -12,17 +12,11 @@ export const revalidate = 300;
 
 async function getNewsletters() {
   try {
-    const oneWeekAgo = new Date();
-    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-
-    // Mostrar edições: isPublished = true OU enviadas há mais de 7 dias
+    // Mostrar edições enviadas e marcadas como públicas
     const newsletters = await prisma.newsletter.findMany({
       where: {
         status: "sent",
-        OR: [
-          { isPublished: true },
-          { sentAt: { lte: oneWeekAgo } },
-        ],
+        isPublished: true,
       },
       orderBy: { editionNumber: "asc" },
       take: 50,

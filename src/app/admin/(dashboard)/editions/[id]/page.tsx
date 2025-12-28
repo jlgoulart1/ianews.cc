@@ -285,14 +285,13 @@ export default function EditEditionPage({
             />
             <div>
               <span className="font-medium" style={{ color: "#e8e0c8" }}>
-                Publicar no arquivo
+                Visível no arquivo
               </span>
               <p
                 className="text-sm"
                 style={{ color: "rgba(232, 224, 200, 0.5)" }}
               >
-                Se marcado, a edição aparece imediatamente no arquivo público.
-                Caso contrário, aparece após 7 dias.
+                Controla se a edição aparece na página de edições passadas.
               </p>
             </div>
           </label>

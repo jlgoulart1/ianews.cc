@@ -230,13 +230,14 @@ export async function POST(
 
     await Promise.all(emailPromises);
 
-    // Atualizar edição como enviada
+    // Atualizar edição como enviada e publicada
     await prisma.newsletter.update({
       where: { id },
       data: {
         status: "sent",
         sentAt: new Date(),
         newsCount: news.length,
+        isPublished: true,
       },
     });
 
