@@ -12,23 +12,23 @@ export const revalidate = 300;
 
 async function getNewsletters() {
   try {
-    // Só mostrar newsletters enviadas há mais de 1 semana
     const oneWeekAgo = new Date();
     oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
 
+    // Mostrar edições: isPublished = true OU enviadas há mais de 7 dias
     const newsletters = await prisma.newsletter.findMany({
       where: {
-        sentAt: { lte: oneWeekAgo },
+        status: "sent",
+        OR: [
+          { isPublished: true },
+          { sentAt: { lte: oneWeekAgo } },
+        ],
       },
-      orderBy: { sentAt: "asc" }, // Ordenar por data crescente para numerar #1, #2, etc.
+      orderBy: { editionNumber: "asc" },
       take: 50,
     });
 
-    // Adicionar número da edição
-    return newsletters.map((n, index) => ({
-      ...n,
-      editionNumber: index + 1,
-    }));
+    return newsletters;
   } catch {
     return [];
   }
@@ -92,13 +92,15 @@ export default async function ArquivoPage() {
                     <div className="mt-2 flex gap-3 text-sm text-amber-200/50 ml-10">
                       <span>{edition.newsCount} notícias</span>
                       <span>•</span>
-                      <time>
-                        {new Intl.DateTimeFormat("pt-BR", {
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                        }).format(new Date(edition.sentAt))}
-                      </time>
+                      {edition.sentAt && (
+                        <time>
+                          {new Intl.DateTimeFormat("pt-BR", {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                          }).format(new Date(edition.sentAt))}
+                        </time>
+                      )}
                     </div>
                   </Link>
                 ))}

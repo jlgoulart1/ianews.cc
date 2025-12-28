@@ -64,7 +64,7 @@ export default async function EdicaoPage({
   const { id } = await params;
   const newsletter = await getNewsletter(id);
 
-  if (!newsletter) {
+  if (!newsletter || !newsletter.sentAt) {
     notFound();
   }
 
@@ -74,7 +74,7 @@ export default async function EdicaoPage({
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).format(new Date(newsletter.sentAt));
+  }).format(newsletter.sentAt);
 
   return (
     <>

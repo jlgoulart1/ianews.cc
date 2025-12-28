@@ -164,7 +164,7 @@ export default async function AdminDashboardPage() {
                   className="text-sm"
                   style={{ color: "rgba(232, 224, 200, 0.5)" }}
                 >
-                  {new Intl.DateTimeFormat("pt-BR", {
+                  {newsletter.sentAt && new Intl.DateTimeFormat("pt-BR", {
                     day: "numeric",
                     month: "short",
                     hour: "2-digit",

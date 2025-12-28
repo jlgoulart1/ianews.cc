@@ -34,10 +34,26 @@ model Subscriber {
 }
 
 model Newsletter {
-  id        String   @id @default(cuid())
-  subject   String
-  sentAt    DateTime @default(now())
-  newsCount Int
+  id            String    @id @default(cuid())
+  editionNumber Int?      @unique
+  subject       String
+  status        String    @default("sent") // draft, scheduled, sent
+  isPublished   Boolean   @default(false)
+  sentAt        DateTime? @default(now())
+  scheduledFor  DateTime?
+  newsCount     Int       @default(0)
+
+  // Conteúdo das seções (por edição)
+  radarTitle         String?
+  radarContent       String?   @db.Text
+  curiosidadeTitle   String?
+  curiosidadeContent String?   @db.Text
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+
+  @@index([status])
+  @@index([isPublished])
 }
 
 model AdminUser {
