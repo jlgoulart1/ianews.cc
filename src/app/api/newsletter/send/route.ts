@@ -57,6 +57,14 @@ export async function POST(request: Request) {
       throw new Error("NEXT_PUBLIC_SITE_URL não configurada");
     }
 
+    // Buscar seções ativas do banco de dados
+    const sections = await prisma.newsletterSection.findMany({
+      where: { active: true },
+    });
+
+    const radarSection = sections.find((s) => s.type === "radar");
+    const curiosidadeSection = sections.find((s) => s.type === "curiosidade");
+
     const newsItemsHtml = news
       .map(
         (item, index) => `
@@ -78,6 +86,38 @@ export async function POST(request: Request) {
   `
       )
       .join("");
+
+    // Renderizar seção "No Meu Radar"
+    const radarHtml = radarSection
+      ? `
+    <!-- No Meu Radar -->
+    <div style="padding: 24px 0;">
+      <h2 style="font-size: 18px; font-weight: bold; color: #ffd666; margin: 0 0 16px 0;">
+        🔭 ${escapeHtml(radarSection.title)}
+      </h2>
+      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0;">
+        ${escapeHtml(radarSection.content).replace(/\n/g, '</p><p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 12px 0 0 0;">')}
+      </p>
+    </div>
+    <div style="border-top: 1px solid #3d3820; margin: 20px 0;"></div>
+    `
+      : "";
+
+    // Renderizar seção "Curiosidade"
+    const curiosidadeHtml = curiosidadeSection
+      ? `
+    <!-- Curiosidade -->
+    <div style="padding: 24px 0;">
+      <h2 style="font-size: 18px; font-weight: bold; color: #ffd666; margin: 0 0 16px 0;">
+        💡 ${escapeHtml(curiosidadeSection.title)}
+      </h2>
+      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0;">
+        ${escapeHtml(curiosidadeSection.content).replace(/\n/g, '</p><p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 12px 0 0 0;">')}
+      </p>
+    </div>
+    <div style="border-top: 1px solid #3d3820; margin: 20px 0;"></div>
+    `
+      : "";
 
     // Montar HTML do email - Estilo Retro Amber com alta legibilidade
     const renderHtml = (unsubscribeUrl: string) => `
@@ -145,53 +185,8 @@ export async function POST(request: Request) {
 
     <div style="border-top: 1px solid #3d3820; margin: 20px 0;"></div>
 
-    <!-- No Meu Radar -->
-    <div style="padding: 24px 0;">
-      <h2 style="font-size: 18px; font-weight: bold; color: #ffd666; margin: 0 0 16px 0;">
-        🔭 No Meu Radar
-      </h2>
-      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">
-        <strong style="color: #ffd666;">Andrej Karpathy</strong>, ex-diretor de IA na Tesla e um dos nomes mais importantes no cenário mundial de inteligência artificial, postou um pensamento que gerou muita discussão no X.
-      </p>
-      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">
-        Resumidamente, Karpathy afirmou que nunca se sentiu tão atrasado enquanto programador como agora, pois a tecnologia avança rapidamente. Ele disse que sente que poderia ser <strong style="color: #ffd666;">10x mais produtivo</strong> se parasse para estudar as recentes evoluções na área.
-      </p>
-      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">
-        A postagem gerou discussão, em que alguns usuários afirmaram que se um expert da área se sente assim, imagine os demais. Houve quem até atacasse Karpathy, acusando-lhe desconhecimento e falta de competência enquanto programador.
-      </p>
-      <p style="color: #a89870; font-size: 13px; line-height: 1.6; margin: 0; font-style: italic;">
-        O fato é que IA é uma área em constante evolução e, para ficar atualizado, é necessário saber das notícias. Que bom que temos o ianews.cc, né? =D
-      </p>
-    </div>
-
-    <div style="border-top: 1px solid #3d3820; margin: 20px 0;"></div>
-
-    <!-- Curiosidade -->
-    <div style="padding: 24px 0;">
-      <h2 style="font-size: 18px; font-weight: bold; color: #ffd666; margin: 0 0 16px 0;">
-        💡 Curiosidade
-      </h2>
-      <p style="color: #ffb000; font-size: 14px; font-weight: bold; margin: 0 0 12px 0;">
-        Pré-treinamento, pós-treinamento e ajuste fino: qual a diferença?
-      </p>
-      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">
-        Esses três conceitos são etapas fundamentais no desenvolvimento de modelos de IA:
-      </p>
-      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">
-        <strong style="color: #ffd666;">Pré-treinamento</strong> é a fase inicial onde o modelo aprende padrões gerais a partir de enormes quantidades de dados. É como ensinar uma criança a ler milhões de livros — ela absorve vocabulário, gramática e conhecimento geral, mas ainda não sabe seguir instruções específicas.
-      </p>
-      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">
-        <strong style="color: #ffd666;">Pós-treinamento</strong> (ou alignment) ensina o modelo a ser útil, seguro e seguir instruções humanas. É quando técnicas como RLHF são aplicadas para alinhar as respostas às expectativas dos usuários.
-      </p>
-      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">
-        <strong style="color: #ffd666;">Ajuste fino</strong> (fine-tuning) é uma especialização para tarefas ou domínios específicos. Uma empresa pode ajustar um modelo com dados próprios para atendimento ao cliente, análise jurídica ou diagnósticos médicos.
-      </p>
-      <p style="color: #a89870; font-size: 13px; line-height: 1.6; margin: 0; font-style: italic;">
-        Resumindo: pré-treinamento cria a base de conhecimento, pós-treinamento ensina a se comportar adequadamente, e ajuste fino especializa para um uso particular.
-      </p>
-    </div>
-
-    <div style="border-top: 1px solid #3d3820; margin: 20px 0;"></div>
+    ${radarHtml}
+    ${curiosidadeHtml}
 
             </td>
           </tr>
