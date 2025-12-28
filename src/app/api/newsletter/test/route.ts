@@ -101,6 +101,33 @@ export async function POST(request: Request) {
 
     <div style="border-top: 1px solid #3d3820; margin: 20px 0;"></div>
 
+    <!-- Curiosidade -->
+    <div style="padding: 24px 0;">
+      <h2 style="font-size: 18px; font-weight: bold; color: #ffd666; margin: 0 0 16px 0;">
+        💡 Curiosidade
+      </h2>
+      <p style="color: #ffb000; font-size: 14px; font-weight: bold; margin: 0 0 12px 0;">
+        Pré-treinamento, pós-treinamento e ajuste fino: qual a diferença?
+      </p>
+      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">
+        Esses três conceitos são etapas fundamentais no desenvolvimento de modelos de IA:
+      </p>
+      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">
+        <strong style="color: #ffd666;">Pré-treinamento</strong> é a fase inicial onde o modelo aprende padrões gerais a partir de enormes quantidades de dados. É como ensinar uma criança a ler milhões de livros — ela absorve vocabulário, gramática e conhecimento geral, mas ainda não sabe seguir instruções específicas.
+      </p>
+      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">
+        <strong style="color: #ffd666;">Pós-treinamento</strong> (ou alignment) ensina o modelo a ser útil, seguro e seguir instruções humanas. É quando técnicas como RLHF são aplicadas para alinhar as respostas às expectativas dos usuários.
+      </p>
+      <p style="color: #e8e0c8; font-size: 14px; line-height: 1.6; margin: 0 0 12px 0;">
+        <strong style="color: #ffd666;">Ajuste fino</strong> (fine-tuning) é uma especialização para tarefas ou domínios específicos. Uma empresa pode ajustar um modelo com dados próprios para atendimento ao cliente, análise jurídica ou diagnósticos médicos.
+      </p>
+      <p style="color: #a89870; font-size: 13px; line-height: 1.6; margin: 0; font-style: italic;">
+        Resumindo: pré-treinamento cria a base de conhecimento, pós-treinamento ensina a se comportar adequadamente, e ajuste fino especializa para um uso particular.
+      </p>
+    </div>
+
+    <div style="border-top: 1px solid #3d3820; margin: 20px 0;"></div>
+
     <!-- Footer -->
     <div style="text-align: center; background-color: #1a1a12; padding: 30px; margin: 0 -24px -40px -24px;">
       <p style="color: #a89870; font-size: 12px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 1px;">

@@ -101,6 +101,22 @@ A região Sul do Brasil se posiciona como destino estratégico para data centers
 
 ---
 
+## 💡 Curiosidade
+
+**Pré-treinamento, pós-treinamento e ajuste fino: qual a diferença?**
+
+Esses três conceitos são etapas fundamentais no desenvolvimento de modelos de IA:
+
+**Pré-treinamento** é a fase inicial onde o modelo aprende padrões gerais a partir de enormes quantidades de dados (textos, imagens, etc.). É como ensinar uma criança a ler milhões de livros — ela absorve vocabulário, gramática e conhecimento geral, mas ainda não sabe seguir instruções específicas.
+
+**Pós-treinamento** (ou alignment) vem depois e ensina o modelo a ser útil, seguro e seguir instruções humanas. É quando técnicas como RLHF (Reinforcement Learning from Human Feedback) são aplicadas para alinhar as respostas às expectativas dos usuários.
+
+**Ajuste fino** (fine-tuning) é uma especialização adicional para tarefas ou domínios específicos. Uma empresa pode pegar um modelo já treinado e ajustá-lo com dados próprios para atendimento ao cliente, análise jurídica ou diagnósticos médicos.
+
+Resumindo: pré-treinamento cria a base de conhecimento, pós-treinamento ensina a se comportar adequadamente, e ajuste fino especializa para um uso particular.
+
+---
+
 ## Status
 
 - [ ] Revisar textos
