@@ -41,23 +41,23 @@ export default function AdminLoginPage() {
   return (
     <div
       className="min-h-screen flex items-center justify-center p-4"
-      style={{ background: "#0a0a0a" }}
+      style={{ background: "#ffffff" }}
     >
       <div
-        className="w-full max-w-md p-8 rounded-3xl backdrop-blur-xl"
+        className="w-full max-w-md p-8 rounded-lg"
         style={{
-          background: "rgba(255, 176, 0, 0.05)",
-          border: "1px solid rgba(255, 176, 0, 0.2)",
+          background: "#ffffff",
+          border: "1px solid #e5e5e5",
         }}
       >
         <div className="text-center mb-8">
           <h1
-            className="text-3xl font-bold tracking-wider mb-2"
-            style={{ color: "#ffb000" }}
+            className="text-3xl font-bold mb-2"
+            style={{ color: "#1a1a1a" }}
           >
-            IA NEWS
+            IA News
           </h1>
-          <p style={{ color: "rgba(232, 224, 200, 0.6)" }}>
+          <p style={{ color: "#6b6b6b" }}>
             Painel Administrativo
           </p>
         </div>
@@ -67,7 +67,7 @@ export default function AdminLoginPage() {
             <label
               htmlFor="username"
               className="block text-sm font-medium mb-2"
-              style={{ color: "#e8e0c8" }}
+              style={{ color: "#1a1a1a" }}
             >
               Usuário
             </label>
@@ -77,11 +77,11 @@ export default function AdminLoginPage() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
-              className="w-full px-4 py-3 rounded-xl outline-none transition-all"
+              className="w-full px-4 py-3 rounded-md outline-none"
               style={{
-                background: "rgba(255, 176, 0, 0.1)",
-                border: "1px solid rgba(255, 176, 0, 0.3)",
-                color: "#e8e0c8",
+                background: "#f2f2f3",
+                border: "1px solid #cfcfcf",
+                color: "#1a1a1a",
               }}
               placeholder="Digite seu usuário"
             />
@@ -91,7 +91,7 @@ export default function AdminLoginPage() {
             <label
               htmlFor="password"
               className="block text-sm font-medium mb-2"
-              style={{ color: "#e8e0c8" }}
+              style={{ color: "#1a1a1a" }}
             >
               Senha
             </label>
@@ -101,11 +101,11 @@ export default function AdminLoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="w-full px-4 py-3 rounded-xl outline-none transition-all"
+              className="w-full px-4 py-3 rounded-md outline-none"
               style={{
-                background: "rgba(255, 176, 0, 0.1)",
-                border: "1px solid rgba(255, 176, 0, 0.3)",
-                color: "#e8e0c8",
+                background: "#f2f2f3",
+                border: "1px solid #cfcfcf",
+                color: "#1a1a1a",
               }}
               placeholder="Digite sua senha"
             />
@@ -113,11 +113,11 @@ export default function AdminLoginPage() {
 
           {error && (
             <div
-              className="p-3 rounded-xl text-sm"
+              className="p-3 rounded-md text-sm"
               style={{
                 background: "rgba(239, 68, 68, 0.1)",
                 border: "1px solid rgba(239, 68, 68, 0.3)",
-                color: "#ef4444",
+                color: "#b91c1c",
               }}
             >
               {error}
@@ -127,11 +127,11 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl font-medium transition-all hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full py-3 rounded-md font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             style={{
-              background: "rgba(255, 176, 0, 0.2)",
-              border: "1px solid rgba(255, 176, 0, 0.4)",
-              color: "#ffb000",
+              background: "#1a1a1a",
+              border: "1px solid #1a1a1a",
+              color: "#ffffff",
             }}
           >
             {loading ? "Entrando..." : "Entrar"}

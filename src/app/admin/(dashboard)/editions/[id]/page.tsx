@@ -4,11 +4,11 @@ import { useCallback, useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  amberButton,
+  button,
   card,
   faint,
   field,
-  greenButton,
+  primaryButton,
   messageBox,
   muted,
   neutralButton,
@@ -279,7 +279,7 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
   const isSending = edition.status === "sending";
   const isScheduled = edition.status === "scheduled";
   const locked = isSent || isSending;
-  const inputClass = "w-full px-4 py-3 rounded-xl outline-none disabled:opacity-50";
+  const inputClass = "w-full px-4 py-3 rounded-md outline-none disabled:opacity-50";
 
   const statusLabel = isSent
     ? `Enviada em ${formatDateTime(edition.sentAt!)}`
@@ -290,16 +290,14 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
         : "Rascunho";
 
   const section = (
-    emoji: string,
     title: string,
     setTitle: (v: string) => void,
     content: string,
     setContent: (v: string) => void,
     placeholder: string
   ) => (
-    <div className="p-6 rounded-2xl" style={card}>
+    <div className="p-6 rounded-lg" style={card}>
       <div className="flex items-center gap-3 mb-4">
-        <span className="text-2xl">{emoji}</span>
         <input
           type="text"
           value={title}
@@ -328,28 +326,28 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
           <h1 className="text-2xl font-bold" style={{ color: text }}>
             Edição #{edition.editionNumber}
             {edition.generated && (
-              <span className="ml-3 text-xs font-normal px-2 py-1 rounded-full align-middle" style={{ background: "rgba(59, 130, 246, 0.15)", color: "#3b82f6" }}>
+              <span className="ml-3 text-xs font-normal px-2 py-1 rounded-full align-middle" style={{ background: "rgba(59, 130, 246, 0.15)", color: "#1d4ed8" }}>
                 rascunho automático
               </span>
             )}
           </h1>
-          <p style={{ color: isSent ? "#22c55e" : isScheduled ? "#3b82f6" : muted }}>{statusLabel}</p>
+          <p style={{ color: isSent ? "#15803d" : isScheduled ? "#1d4ed8" : muted }}>{statusLabel}</p>
         </div>
         {!locked && (
-          <button onClick={handleDelete} className="px-4 py-2 rounded-xl text-sm" style={redButton}>
+          <button onClick={handleDelete} className="px-4 py-2 rounded-md text-sm" style={redButton}>
             Deletar
           </button>
         )}
       </div>
 
       {message && (
-        <div className="p-4 rounded-xl" style={messageBox(message.type)}>
+        <div className="p-4 rounded-md" style={messageBox(message.type)}>
           {message.text}
         </div>
       )}
 
       <div className="space-y-6">
-        <div className="p-6 rounded-2xl" style={card}>
+        <div className="p-6 rounded-lg" style={card}>
           <label className="block text-sm font-medium mb-2" style={{ color: text }}>
             Assunto do email
           </label>
@@ -363,7 +361,7 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
           />
         </div>
 
-        <div className="p-6 rounded-2xl" style={card}>
+        <div className="p-6 rounded-lg" style={card}>
           <label className="block text-sm font-medium mb-2" style={{ color: text }}>
             Abertura
           </label>
@@ -379,9 +377,9 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
         </div>
 
         {/* Notícias da edição */}
-        <div className="p-6 rounded-2xl" style={card}>
+        <div className="p-6 rounded-lg" style={card}>
           <h3 className="text-lg font-semibold mb-1" style={{ color: text }}>
-            📰 Notícias desta edição ({selected.length})
+            Notícias desta edição ({selected.length})
           </h3>
           <p className="text-sm mb-4" style={{ color: faint }}>
             A ordem aqui é a ordem no email. O ideal para leitura rápida são 3 a 5.
@@ -393,17 +391,17 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
               {selected.map((item, index) => (
                 <div
                   key={item.id}
-                  className="p-4 rounded-xl flex items-start gap-3"
-                  style={{ background: "rgba(255, 176, 0, 0.08)", border: "1px solid rgba(255, 176, 0, 0.2)" }}
+                  className="p-4 rounded-md flex items-start gap-3"
+                  style={{ background: "#f6f6f7", border: "1px solid #e5e5e5" }}
                 >
                   <span
                     className="text-xs font-bold px-2 py-1 rounded-full shrink-0"
-                    style={{ background: "rgba(255, 176, 0, 0.2)", color: "#ffb000" }}
+                    style={{ background: "#e5e5e5", color: "#1a1a1a" }}
                   >
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   <div className="flex-1 min-w-0">
-                    <span className="text-xs font-medium" style={{ color: "#ffb000" }}>
+                    <span className="text-xs font-medium" style={{ color: "#1a1a1a" }}>
                       {item.source}
                     </span>
                     <a
@@ -461,14 +459,14 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
                           <button
                             onClick={saveNews}
                             disabled={busy !== null}
-                            className="px-4 py-2 rounded-lg text-sm disabled:opacity-50"
-                            style={amberButton}
+                            className="px-4 py-2 rounded-md text-sm disabled:opacity-50"
+                            style={button}
                           >
                             {busy === "news" ? "Salvando..." : "Salvar correção"}
                           </button>
                           <button
                             onClick={() => setEditing(null)}
-                            className="px-4 py-2 rounded-lg text-sm"
+                            className="px-4 py-2 rounded-md text-sm"
                             style={neutralButton}
                           >
                             Cancelar
@@ -482,7 +480,7 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
                         </p>
                         {item.whyItMatters && (
                           <p className="mt-1 text-sm" style={{ color: muted }}>
-                            <span style={{ color: "#ffb000" }}>O que isso muda: </span>
+                            <span style={{ color: "#1a1a1a" }}>O que isso muda: </span>
                             {item.whyItMatters}
                           </p>
                         )}
@@ -499,16 +497,16 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
                       <button
                         onClick={() => setEditing(item)}
                         aria-label="Corrigir texto"
-                        className="px-3 py-1 rounded-lg"
-                        style={amberButton}
+                        className="px-3 py-1 rounded-md text-sm"
+                        style={button}
                       >
-                        ✎
+                        Editar
                       </button>
                       <button
                         onClick={() => move(index, -1)}
                         disabled={index === 0}
                         aria-label="Subir"
-                        className="px-3 py-1 rounded-lg disabled:opacity-30"
+                        className="px-3 py-1 rounded-md disabled:opacity-30"
                         style={neutralButton}
                       >
                         ↑
@@ -517,7 +515,7 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
                         onClick={() => move(index, 1)}
                         disabled={index === selected.length - 1}
                         aria-label="Descer"
-                        className="px-3 py-1 rounded-lg disabled:opacity-30"
+                        className="px-3 py-1 rounded-md disabled:opacity-30"
                         style={neutralButton}
                       >
                         ↓
@@ -525,10 +523,10 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
                       <button
                         onClick={() => removeNews(item)}
                         aria-label="Remover da edição"
-                        className="px-3 py-1 rounded-lg"
+                        className="px-3 py-1 rounded-md text-sm"
                         style={redButton}
                       >
-                        ✕
+                        Remover
                       </button>
                     </div>
                   )}
@@ -540,12 +538,12 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
 
         {/* Notícias disponíveis */}
         {!locked && (
-          <div className="p-6 rounded-2xl" style={card}>
+          <div className="p-6 rounded-lg" style={card}>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold" style={{ color: text }}>
                 Notícias disponíveis ({available.length})
               </h3>
-              <Link href="/admin/news" className="text-sm hover:underline" style={{ color: "#ffb000" }}>
+              <Link href="/admin/news" className="text-sm hover:underline" style={{ color: "#0b4fb3" }}>
                 Cadastrar notícia →
               </Link>
             </div>
@@ -556,11 +554,11 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
                 {available.map((item) => (
                   <div
                     key={item.id}
-                    className="p-3 rounded-xl flex items-center gap-3"
-                    style={{ border: "1px solid rgba(255, 176, 0, 0.1)" }}
+                    className="p-3 rounded-md flex items-center gap-3"
+                    style={{ border: "1px solid #f2f2f3" }}
                   >
                     <div className="flex-1 min-w-0">
-                      <span className="text-xs" style={{ color: "#ffb000" }}>
+                      <span className="text-xs" style={{ color: "#1a1a1a" }}>
                         {item.source}
                       </span>
                       <p className="text-sm truncate" style={{ color: text }}>
@@ -569,8 +567,8 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
                     </div>
                     <button
                       onClick={() => addNews(item)}
-                      className="shrink-0 px-4 py-2 rounded-xl text-sm"
-                      style={amberButton}
+                      className="shrink-0 px-4 py-2 rounded-md text-sm"
+                      style={button}
                     >
                       + Adicionar
                     </button>
@@ -581,16 +579,16 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
           </div>
         )}
 
-        {section("🔭", radarTitle, setRadarTitle, radarContent, setRadarContent, "Opinião ou observação do editor (opcional)")}
-        {section("💡", curiosidadeTitle, setCuriosidadeTitle, curiosidadeContent, setCuriosidadeContent, "Um conceito de IA explicado de forma simples (opcional)")}
+        {section(radarTitle, setRadarTitle, radarContent, setRadarContent, "Opinião ou observação do editor (opcional)")}
+        {section(curiosidadeTitle, setCuriosidadeTitle, curiosidadeContent, setCuriosidadeContent, "Um conceito de IA explicado de forma simples (opcional)")}
 
-        <div className="p-6 rounded-2xl" style={card}>
+        <div className="p-6 rounded-lg" style={card}>
           <label className="flex items-center gap-3 cursor-pointer">
             <input
               type="checkbox"
               checked={isPublished}
               onChange={(e) => setIsPublished(e.target.checked)}
-              className="w-5 h-5 rounded accent-amber-500"
+              className="w-5 h-5 rounded accent-neutral-800"
             />
             <div>
               <span className="font-medium" style={{ color: text }}>
@@ -605,21 +603,21 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
 
         {/* Teste e agendamento */}
         {!locked && (
-          <div className="p-6 rounded-2xl space-y-4" style={card}>
+          <div className="p-6 rounded-lg space-y-4" style={card}>
             <div className="flex flex-wrap items-center gap-3">
               <input
                 type="email"
                 value={testEmail}
                 onChange={(e) => setTestEmail(e.target.value)}
                 placeholder="seu@email.com"
-                className="flex-1 min-w-[200px] px-4 py-3 rounded-xl outline-none"
+                className="flex-1 min-w-[200px] px-4 py-3 rounded-md outline-none"
                 style={field}
               />
               <button
                 onClick={handleTest}
                 disabled={busy !== null || !testEmail}
-                className="px-6 py-3 rounded-xl font-medium disabled:opacity-50"
-                style={amberButton}
+                className="px-6 py-3 rounded-md font-medium disabled:opacity-50"
+                style={button}
               >
                 {busy === "test" ? "Enviando..." : "Enviar teste para mim"}
               </button>
@@ -629,14 +627,14 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
                 type="datetime-local"
                 value={scheduledFor}
                 onChange={(e) => setScheduledFor(e.target.value)}
-                className="flex-1 min-w-[200px] px-4 py-3 rounded-xl outline-none"
+                className="flex-1 min-w-[200px] px-4 py-3 rounded-md outline-none"
                 style={field}
               />
               <button
                 onClick={handleSchedule}
                 disabled={busy !== null || !scheduledFor}
-                className="px-6 py-3 rounded-xl font-medium disabled:opacity-50"
-                style={amberButton}
+                className="px-6 py-3 rounded-md font-medium disabled:opacity-50"
+                style={button}
               >
                 {busy === "schedule" ? "Salvando..." : isScheduled ? "Reagendar" : "Agendar envio"}
               </button>
@@ -644,7 +642,7 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
                 <button
                   onClick={handleUnschedule}
                   disabled={busy !== null}
-                  className="px-6 py-3 rounded-xl font-medium disabled:opacity-50"
+                  className="px-6 py-3 rounded-md font-medium disabled:opacity-50"
                   style={neutralButton}
                 >
                   Cancelar agendamento
@@ -659,7 +657,7 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
         )}
 
         {/* Pré-visualização: o HTML exato que vai para a caixa de entrada */}
-        <div className="rounded-2xl overflow-hidden" style={card}>
+        <div className="rounded-lg overflow-hidden" style={card}>
           <div className="px-6 py-3 flex items-center justify-between">
             <p className="text-sm" style={{ color: muted }}>
               Pré-visualização do email (atualiza ao salvar)
@@ -669,7 +667,7 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
               target="_blank"
               rel="noopener noreferrer"
               className="text-sm hover:underline"
-              style={{ color: "#ffb000" }}
+              style={{ color: "#0b4fb3" }}
             >
               Abrir em nova aba →
             </a>
@@ -687,7 +685,7 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
           <button
             type="button"
             onClick={() => router.push("/admin/editions")}
-            className="px-6 py-3 rounded-xl font-medium"
+            className="px-6 py-3 rounded-md font-medium"
             style={neutralButton}
           >
             Voltar
@@ -696,8 +694,8 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
             <button
               onClick={handleSave}
               disabled={busy !== null}
-              className="px-6 py-3 rounded-xl font-medium transition-all hover:scale-[1.02] disabled:opacity-50"
-              style={amberButton}
+              className="px-6 py-3 rounded-md font-medium disabled:opacity-50"
+              style={button}
             >
               {busy === "save" ? "Salvando..." : "Salvar"}
             </button>
@@ -706,10 +704,10 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
             <button
               onClick={handleSend}
               disabled={busy !== null}
-              className="px-6 py-3 rounded-xl font-medium transition-all hover:scale-[1.02] disabled:opacity-50"
-              style={greenButton}
+              className="px-6 py-3 rounded-md font-medium disabled:opacity-50"
+              style={primaryButton}
             >
-              {busy === "send" ? "Enviando..." : "📧 Enviar agora"}
+              {busy === "send" ? "Enviando..." : "Enviar agora"}
             </button>
           )}
         </div>

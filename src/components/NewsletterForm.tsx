@@ -17,12 +17,11 @@ export function NewsletterForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-
       const data = await response.json();
 
       if (response.ok) {
         setStatus("success");
-        setMessage("Quase lá! Enviamos um email para você confirmar a inscrição.");
+        setMessage("Quase lá. Enviamos um email para você confirmar a inscrição.");
         setEmail("");
       } else {
         setStatus("error");
@@ -35,39 +34,31 @@ export function NewsletterForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <div className="flex gap-2">
+    <form onSubmit={handleSubmit}>
+      <label htmlFor="email" className="sr-only">
+        Seu email
+      </label>
+      <div className="flex flex-col gap-2 sm:flex-row">
         <input
+          id="email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="seu@email.com"
           required
           disabled={status === "loading"}
-          className="flex-1 px-5 py-3.5 text-base rounded-full outline-none transition-all disabled:opacity-50 placeholder:text-amber-400/50 text-amber-400 backdrop-blur-xl"
-          style={{
-            border: '1px solid rgba(255, 176, 0, 0.3)',
-            background: 'rgba(255, 176, 0, 0.05)',
-          }}
+          className="flex-1 rounded-lg border border-neutral-300 bg-white px-4 py-3 outline-none focus:border-neutral-900 disabled:opacity-50"
         />
         <button
           type="submit"
           disabled={status === "loading"}
-          className="px-7 py-3.5 text-base font-medium rounded-full transition-all duration-200 hover:bg-amber-500/30 hover:scale-105 disabled:opacity-50 backdrop-blur-xl text-amber-400"
-          style={{
-            background: 'rgba(255, 176, 0, 0.15)',
-            border: '1px solid rgba(255, 176, 0, 0.4)',
-          }}
+          className="rounded-lg bg-neutral-900 px-6 py-3 font-semibold text-white disabled:opacity-50"
         >
-          {status === "loading" ? "..." : "quero ler"}
+          {status === "loading" ? "Enviando..." : "Receber grátis"}
         </button>
       </div>
-
       {message && (
-        <p
-          className="text-sm"
-          style={{ color: status === "success" ? "#16a34a" : "#dc2626" }}
-        >
+        <p role="status" className={`mt-3 text-[15px] ${status === "success" ? "text-green-800" : "text-red-700"}`}>
           {message}
         </p>
       )}

@@ -35,9 +35,9 @@ export default function EditionsPage() {
 
   const getStatusBadge = (status: string) => {
     const styles: Record<string, { bg: string; color: string; label: string }> = {
-      draft: { bg: "rgba(255, 176, 0, 0.1)", color: "#ffb000", label: "Rascunho" },
-      scheduled: { bg: "rgba(59, 130, 246, 0.1)", color: "#3b82f6", label: "Agendada" },
-      sent: { bg: "rgba(34, 197, 94, 0.1)", color: "#22c55e", label: "Enviada" },
+      draft: { bg: "#f2f2f3", color: "#1a1a1a", label: "Rascunho" },
+      scheduled: { bg: "rgba(59, 130, 246, 0.1)", color: "#1d4ed8", label: "Agendada" },
+      sent: { bg: "rgba(34, 197, 94, 0.1)", color: "#15803d", label: "Enviada" },
     };
     const style = styles[status] || styles.draft;
     return (
@@ -54,46 +54,46 @@ export default function EditionsPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: "#e8e0c8" }}>
+          <h1 className="text-2xl font-bold" style={{ color: "#1a1a1a" }}>
             Edições
           </h1>
-          <p style={{ color: "rgba(232, 224, 200, 0.6)" }}>
+          <p style={{ color: "#6b6b6b" }}>
             Gerencie as edições da newsletter
           </p>
         </div>
         <Link
           href="/admin/editions/new"
-          className="px-6 py-3 rounded-xl font-medium transition-all hover:scale-[1.02]"
+          className="px-6 py-3 rounded-md font-medium"
           style={{
-            background: "rgba(255, 176, 0, 0.2)",
-            border: "1px solid rgba(255, 176, 0, 0.4)",
-            color: "#ffb000",
+            background: "#1a1a1a",
+            border: "1px solid #1a1a1a",
+            color: "#ffffff",
           }}
         >
-          + Nova Edição
+          Nova edição
         </Link>
       </div>
 
       <div className="space-y-4">
         {loading ? (
           <div
-            className="p-8 rounded-2xl text-center"
+            className="p-8 rounded-lg text-center"
             style={{
-              background: "rgba(255, 176, 0, 0.05)",
-              border: "1px solid rgba(255, 176, 0, 0.15)",
+              background: "#ffffff",
+              border: "1px solid #e5e5e5",
             }}
           >
-            <p style={{ color: "rgba(232, 224, 200, 0.6)" }}>Carregando...</p>
+            <p style={{ color: "#6b6b6b" }}>Carregando...</p>
           </div>
         ) : editions.length === 0 ? (
           <div
-            className="p-8 rounded-2xl text-center"
+            className="p-8 rounded-lg text-center"
             style={{
-              background: "rgba(255, 176, 0, 0.05)",
-              border: "1px solid rgba(255, 176, 0, 0.15)",
+              background: "#ffffff",
+              border: "1px solid #e5e5e5",
             }}
           >
-            <p style={{ color: "rgba(232, 224, 200, 0.6)" }}>
+            <p style={{ color: "#6b6b6b" }}>
               Nenhuma edição ainda. Crie a primeira!
             </p>
           </div>
@@ -102,25 +102,25 @@ export default function EditionsPage() {
             <Link
               key={edition.id}
               href={`/admin/editions/${edition.id}`}
-              className="block p-6 rounded-2xl transition-all hover:scale-[1.01]"
+              className="block p-6 rounded-lg"
               style={{
-                background: "rgba(255, 176, 0, 0.05)",
-                border: "1px solid rgba(255, 176, 0, 0.15)",
+                background: "#ffffff",
+                border: "1px solid #e5e5e5",
               }}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <div
-                    className="w-12 h-12 rounded-xl flex items-center justify-center text-lg font-bold"
+                    className="w-12 h-12 rounded-md flex items-center justify-center text-lg font-bold"
                     style={{
-                      background: "rgba(255, 176, 0, 0.1)",
-                      color: "#ffb000",
+                      background: "#f2f2f3",
+                      color: "#1a1a1a",
                     }}
                   >
                     #{edition.editionNumber}
                   </div>
                   <div>
-                    <h3 className="font-semibold" style={{ color: "#e8e0c8" }}>
+                    <h3 className="font-semibold" style={{ color: "#1a1a1a" }}>
                       {edition.subject}
                     </h3>
                     <div className="flex items-center gap-3 mt-1">
@@ -128,15 +128,15 @@ export default function EditionsPage() {
                       {edition.isPublished && (
                         <span
                           className="text-xs"
-                          style={{ color: "rgba(232, 224, 200, 0.5)" }}
+                          style={{ color: "#6b6b6b" }}
                         >
-                          📢 Público
+                          Público
                         </span>
                       )}
                       {edition.sentAt && (
                         <span
                           className="text-xs"
-                          style={{ color: "rgba(232, 224, 200, 0.5)" }}
+                          style={{ color: "#6b6b6b" }}
                         >
                           {new Intl.DateTimeFormat("pt-BR", {
                             day: "numeric",
@@ -149,15 +149,15 @@ export default function EditionsPage() {
                       {edition.newsCount > 0 && (
                         <span
                           className="text-xs"
-                          style={{ color: "rgba(232, 224, 200, 0.5)" }}
+                          style={{ color: "#6b6b6b" }}
                         >
-                          📰 {edition.newsCount} notícias
+                          {edition.newsCount} notícias
                         </span>
                       )}
                     </div>
                   </div>
                 </div>
-                <span style={{ color: "rgba(232, 224, 200, 0.3)" }}>→</span>
+                <span style={{ color: "#8a8a8a" }}>→</span>
               </div>
             </Link>
           ))

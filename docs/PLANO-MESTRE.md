@@ -92,6 +92,6 @@ Detalhes em `docs/scraper-diario.md`.
 
 ## Registro
 
-- **11/11/2026 (modelo de leitura)** João escolheu o modelo "Direto" entre três propostas, com foco em legibilidade. Aplicado aos emails de edição, retorno e confirmação. Pendente decidir se o site e o arquivo público seguem a mesma linha.
+- **11/11/2026 (modelo de leitura)** João escolheu o modelo "Direto" entre três propostas, com foco em legibilidade. Aplicado aos emails de edição, retorno e confirmação. Em seguida o mesmo modelo foi levado ao site e ao painel, e a home passou a abrir com "Notícias sobre IA para quem não tem tempo de acompanhar".
 - **11/11/2026 (noite)** Modelo final do email, painel de revisão, rascunho automático, confirmação de inscrição e email de retorno implementados e testados localmente com envio simulado. Nada aplicado em produção, por decisão do João.
 - **11/11/2026** Diagnóstico completo. Fluxo de edição e envio reescrito e testado localmente. Projeto do scraper e conta de infra. Fundação técnica, coleta (2.1) e triagem (2.2) implementadas na branch `retomada`. A triagem foi validada com o modelo real.

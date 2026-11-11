@@ -50,21 +50,21 @@ export default function NewEditionPage() {
   return (
     <div className="space-y-8 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-bold" style={{ color: "#e8e0c8" }}>
+        <h1 className="text-2xl font-bold" style={{ color: "#1a1a1a" }}>
           Nova Edição
         </h1>
-        <p style={{ color: "rgba(232, 224, 200, 0.6)" }}>
+        <p style={{ color: "#6b6b6b" }}>
           Crie uma nova edição da newsletter
         </p>
       </div>
 
       {error && (
         <div
-          className="p-4 rounded-xl"
+          className="p-4 rounded-md"
           style={{
             background: "rgba(239, 68, 68, 0.1)",
             border: "1px solid rgba(239, 68, 68, 0.3)",
-            color: "#ef4444",
+            color: "#b91c1c",
           }}
         >
           {error}
@@ -74,15 +74,15 @@ export default function NewEditionPage() {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Subject */}
         <div
-          className="p-6 rounded-2xl"
+          className="p-6 rounded-lg"
           style={{
-            background: "rgba(255, 176, 0, 0.05)",
-            border: "1px solid rgba(255, 176, 0, 0.15)",
+            background: "#ffffff",
+            border: "1px solid #e5e5e5",
           }}
         >
           <label
             className="block text-sm font-medium mb-2"
-            style={{ color: "#e8e0c8" }}
+            style={{ color: "#1a1a1a" }}
           >
             Assunto do Email
           </label>
@@ -91,31 +91,30 @@ export default function NewEditionPage() {
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="Ex: IA News - 28 de dezembro: 9 notícias da semana"
-            className="w-full px-4 py-3 rounded-xl outline-none"
+            className="w-full px-4 py-3 rounded-md outline-none"
             style={{
-              background: "rgba(255, 176, 0, 0.1)",
-              border: "1px solid rgba(255, 176, 0, 0.3)",
-              color: "#e8e0c8",
+              background: "#f2f2f3",
+              border: "1px solid #cfcfcf",
+              color: "#1a1a1a",
             }}
           />
         </div>
 
         {/* No Meu Radar */}
         <div
-          className="p-6 rounded-2xl"
+          className="p-6 rounded-lg"
           style={{
-            background: "rgba(255, 176, 0, 0.05)",
-            border: "1px solid rgba(255, 176, 0, 0.15)",
+            background: "#ffffff",
+            border: "1px solid #e5e5e5",
           }}
         >
           <div className="flex items-center gap-3 mb-4">
-            <span className="text-2xl">🔭</span>
             <input
               type="text"
               value={radarTitle}
               onChange={(e) => setRadarTitle(e.target.value)}
               className="text-lg font-semibold bg-transparent outline-none"
-              style={{ color: "#e8e0c8" }}
+              style={{ color: "#1a1a1a" }}
             />
           </div>
           <textarea
@@ -123,31 +122,30 @@ export default function NewEditionPage() {
             onChange={(e) => setRadarContent(e.target.value)}
             rows={6}
             placeholder="Compartilhe algo interessante que você viu sobre IA..."
-            className="w-full px-4 py-3 rounded-xl outline-none resize-none"
+            className="w-full px-4 py-3 rounded-md outline-none resize-none"
             style={{
-              background: "rgba(255, 176, 0, 0.1)",
-              border: "1px solid rgba(255, 176, 0, 0.3)",
-              color: "#e8e0c8",
+              background: "#f2f2f3",
+              border: "1px solid #cfcfcf",
+              color: "#1a1a1a",
             }}
           />
         </div>
 
         {/* Curiosidade */}
         <div
-          className="p-6 rounded-2xl"
+          className="p-6 rounded-lg"
           style={{
-            background: "rgba(255, 176, 0, 0.05)",
-            border: "1px solid rgba(255, 176, 0, 0.15)",
+            background: "#ffffff",
+            border: "1px solid #e5e5e5",
           }}
         >
           <div className="flex items-center gap-3 mb-4">
-            <span className="text-2xl">💡</span>
             <input
               type="text"
               value={curiosidadeTitle}
               onChange={(e) => setCuriosidadeTitle(e.target.value)}
               className="text-lg font-semibold bg-transparent outline-none"
-              style={{ color: "#e8e0c8" }}
+              style={{ color: "#1a1a1a" }}
             />
           </div>
           <textarea
@@ -155,11 +153,11 @@ export default function NewEditionPage() {
             onChange={(e) => setCuriosidadeContent(e.target.value)}
             rows={6}
             placeholder="Explique um conceito de IA de forma didática..."
-            className="w-full px-4 py-3 rounded-xl outline-none resize-none"
+            className="w-full px-4 py-3 rounded-md outline-none resize-none"
             style={{
-              background: "rgba(255, 176, 0, 0.1)",
-              border: "1px solid rgba(255, 176, 0, 0.3)",
-              color: "#e8e0c8",
+              background: "#f2f2f3",
+              border: "1px solid #cfcfcf",
+              color: "#1a1a1a",
             }}
           />
         </div>
@@ -168,11 +166,11 @@ export default function NewEditionPage() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="px-6 py-3 rounded-xl font-medium"
+            className="px-6 py-3 rounded-md font-medium"
             style={{
-              background: "rgba(255, 255, 255, 0.05)",
-              border: "1px solid rgba(255, 255, 255, 0.1)",
-              color: "rgba(232, 224, 200, 0.6)",
+              background: "#ffffff",
+              border: "1px solid #cfcfcf",
+              color: "#6b6b6b",
             }}
           >
             Cancelar
@@ -180,11 +178,11 @@ export default function NewEditionPage() {
           <button
             type="submit"
             disabled={loading}
-            className="px-6 py-3 rounded-xl font-medium transition-all hover:scale-[1.02] disabled:opacity-50"
+            className="px-6 py-3 rounded-md font-medium disabled:opacity-50"
             style={{
-              background: "rgba(255, 176, 0, 0.2)",
-              border: "1px solid rgba(255, 176, 0, 0.4)",
-              color: "#ffb000",
+              background: "#1a1a1a",
+              border: "1px solid #1a1a1a",
+              color: "#ffffff",
             }}
           >
             {loading ? "Criando..." : "Criar Edição"}

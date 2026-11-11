@@ -1,4 +1,4 @@
-import { RetroGrid } from "@/components/RetroGrid";
+import { Page } from "@/components/Page";
 import { ConfirmClient } from "./confirm-client";
 
 export const dynamic = "force-dynamic";
@@ -13,9 +13,8 @@ export default async function ConfirmarPage({
   const token = typeof params.token === "string" ? params.token : null;
 
   return (
-    <>
-      <RetroGrid />
+    <Page>
       <ConfirmClient token={token} />
-    </>
+    </Page>
   );
 }

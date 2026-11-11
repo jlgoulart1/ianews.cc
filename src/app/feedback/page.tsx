@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { RetroGrid } from "@/components/RetroGrid";
+import { Page } from "@/components/Page";
 
 export default function FeedbackPage() {
   const [name, setName] = useState("");
@@ -45,150 +44,59 @@ export default function FeedbackPage() {
     }
   };
 
+  const inputClass =
+    "w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 outline-none focus:border-neutral-900";
+
   return (
-    <>
-      <RetroGrid />
-      <main className="min-h-screen flex flex-col items-center px-6 py-16 relative z-10">
-        <div className="max-w-lg w-full">
-          <Link
-            href="/"
-            className="inline-block px-5 py-2 text-sm font-medium rounded-full transition-all duration-200 hover:bg-amber-500/20 hover:scale-105 backdrop-blur-xl animate-in text-amber-400"
-            style={{
-              background: "rgba(255, 176, 0, 0.1)",
-              border: "1px solid rgba(255, 176, 0, 0.3)",
-            }}
-          >
-            ← voltar
-          </Link>
+    <Page>
+      <h1 className="mt-12 text-[28px] font-bold leading-tight">Feedback</h1>
+      <p className="mt-2 text-muted">Sugestões, críticas e elogios ajudam a melhorar o IA News.</p>
 
-          <h1
-            className="mt-8 text-3xl sm:text-4xl font-bold tracking-tight animate-in text-amber-100"
-            style={{ fontFamily: "var(--font-mono)" }}
-          >
-            FEEDBACK
-          </h1>
-
-          <p className="mt-3 text-lg animate-in delay-1 text-amber-200/60">
-            Sua opinião é importante para nós.
-          </p>
-
-          {status === "success" ? (
-            <div
-              className="mt-8 p-6 rounded-2xl animate-in delay-2"
-              style={{
-                background: "rgba(34, 197, 94, 0.1)",
-                border: "1px solid rgba(34, 197, 94, 0.3)",
-              }}
-            >
-              <p className="text-green-400 font-medium">
-                Obrigado pelo seu feedback!
-              </p>
-              <p className="mt-2 text-green-400/70 text-sm">
-                Recebemos sua mensagem e iremos analisá-la com atenção.
-              </p>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="mt-8 space-y-6 animate-in delay-2">
-              {status === "error" && (
-                <div
-                  className="p-4 rounded-xl"
-                  style={{
-                    background: "rgba(239, 68, 68, 0.1)",
-                    border: "1px solid rgba(239, 68, 68, 0.3)",
-                    color: "#ef4444",
-                  }}
-                >
-                  {errorMessage}
-                </div>
-              )}
-
-              <div>
-                <label
-                  htmlFor="name"
-                  className="block text-sm font-medium mb-2 text-amber-100"
-                >
-                  Nome (opcional)
-                </label>
-                <input
-                  type="text"
-                  id="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl outline-none transition-all focus:ring-2 focus:ring-amber-500/50"
-                  style={{
-                    background: "rgba(255, 176, 0, 0.1)",
-                    border: "1px solid rgba(255, 176, 0, 0.3)",
-                    color: "#e8e0c8",
-                  }}
-                  placeholder="Seu nome"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="email"
-                  className="block text-sm font-medium mb-2 text-amber-100"
-                >
-                  Email (opcional)
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl outline-none transition-all focus:ring-2 focus:ring-amber-500/50"
-                  style={{
-                    background: "rgba(255, 176, 0, 0.1)",
-                    border: "1px solid rgba(255, 176, 0, 0.3)",
-                    color: "#e8e0c8",
-                  }}
-                  placeholder="seu@email.com"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="message"
-                  className="block text-sm font-medium mb-2 text-amber-100"
-                >
-                  Mensagem *
-                </label>
-                <textarea
-                  id="message"
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  required
-                  rows={5}
-                  className="w-full px-4 py-3 rounded-xl outline-none resize-none transition-all focus:ring-2 focus:ring-amber-500/50"
-                  style={{
-                    background: "rgba(255, 176, 0, 0.1)",
-                    border: "1px solid rgba(255, 176, 0, 0.3)",
-                    color: "#e8e0c8",
-                  }}
-                  placeholder="Compartilhe suas sugestões, críticas ou elogios..."
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading || !message.trim()}
-                className="w-full px-6 py-3 rounded-xl font-medium transition-all hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100"
-                style={{
-                  background: "rgba(255, 176, 0, 0.2)",
-                  border: "1px solid rgba(255, 176, 0, 0.4)",
-                  color: "#ffb000",
-                }}
-              >
-                {loading ? "Enviando..." : "Enviar Feedback"}
-              </button>
-            </form>
+      {status === "success" ? (
+        <p role="status" className="mt-8 text-green-800">
+          Recebemos sua mensagem. Obrigado.
+        </p>
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+          {status === "error" && (
+            <p role="alert" className="text-red-700">
+              {errorMessage}
+            </p>
           )}
-
-          <p className="mt-12 text-xs animate-in delay-3 text-amber-200/40">
-            selecionado e revisado por humanos
-          </p>
-        </div>
-      </main>
-    </>
+          <div>
+            <label htmlFor="name" className="mb-1.5 block text-[15px] font-semibold">
+              Nome (opcional)
+            </label>
+            <input id="name" type="text" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
+          </div>
+          <div>
+            <label htmlFor="email" className="mb-1.5 block text-[15px] font-semibold">
+              Email (opcional, se quiser resposta)
+            </label>
+            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+          </div>
+          <div>
+            <label htmlFor="message" className="mb-1.5 block text-[15px] font-semibold">
+              Mensagem
+            </label>
+            <textarea
+              id="message"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              required
+              rows={6}
+              className={`${inputClass} resize-none`}
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loading || !message.trim()}
+            className="rounded-lg bg-neutral-900 px-6 py-3 font-semibold text-white disabled:opacity-50"
+          >
+            {loading ? "Enviando..." : "Enviar"}
+          </button>
+        </form>
+      )}
+    </Page>
   );
 }

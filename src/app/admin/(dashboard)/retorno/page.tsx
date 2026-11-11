@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { amberButton, card, faint, field, greenButton, messageBox, muted, text } from "@/components/admin/styles";
+import { button, card, faint, field, primaryButton, messageBox, muted, text } from "@/components/admin/styles";
 
 interface Status {
   subject: string;
@@ -52,9 +52,9 @@ export default function RetornoPage() {
   };
 
   const stat = (label: string, value: number | undefined, hint: string) => (
-    <div className="p-5 rounded-2xl" style={card}>
+    <div className="p-5 rounded-lg" style={card}>
       <p className="text-sm" style={{ color: muted }}>{label}</p>
-      <p className="text-3xl font-bold" style={{ color: "#ffb000" }}>{value ?? "…"}</p>
+      <p className="text-3xl font-bold" style={{ color: "#1a1a1a" }}>{value ?? "…"}</p>
       <p className="text-xs mt-1" style={{ color: faint }}>{hint}</p>
     </div>
   );
@@ -68,7 +68,7 @@ export default function RetornoPage() {
         </p>
       </div>
 
-      {message && <div className="p-4 rounded-xl" style={messageBox(message.type)}>{message.text}</div>}
+      {message && <div className="p-4 rounded-md" style={messageBox(message.type)}>{message.text}</div>}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {stat("A enviar", status?.pending, "ainda não receberam")}
@@ -77,7 +77,7 @@ export default function RetornoPage() {
         {stat("Cancelados", status?.inactive, "não recebem nada")}
       </div>
 
-      <div className="p-6 rounded-2xl space-y-4" style={card}>
+      <div className="p-6 rounded-lg space-y-4" style={card}>
         <p className="text-sm" style={{ color: muted }}>
           Assunto: <span style={{ color: text }}>{status?.subject}</span>
         </p>
@@ -87,29 +87,29 @@ export default function RetornoPage() {
             value={testEmail}
             onChange={(e) => setTestEmail(e.target.value)}
             placeholder="seu@email.com"
-            className="flex-1 min-w-[200px] px-4 py-3 rounded-xl outline-none"
+            className="flex-1 min-w-[200px] px-4 py-3 rounded-md outline-none"
             style={field}
           />
           <button
             onClick={() => post("test", { testEmail }, () => `Teste enviado para ${testEmail}.`)}
             disabled={busy !== null || !testEmail}
-            className="px-6 py-3 rounded-xl font-medium disabled:opacity-50"
-            style={amberButton}
+            className="px-6 py-3 rounded-md font-medium disabled:opacity-50"
+            style={button}
           >
             {busy === "test" ? "Enviando..." : "Enviar teste para mim"}
           </button>
           <button
             onClick={handleSend}
             disabled={busy !== null || !status || status.pending === 0}
-            className="px-6 py-3 rounded-xl font-medium disabled:opacity-50"
-            style={greenButton}
+            className="px-6 py-3 rounded-md font-medium disabled:opacity-50"
+            style={primaryButton}
           >
-            {busy === "send" ? "Enviando..." : `📧 Enviar para ${status?.pending ?? 0}`}
+            {busy === "send" ? "Enviando..." : `Enviar para ${status?.pending ?? 0}`}
           </button>
         </div>
       </div>
 
-      <div className="rounded-2xl overflow-hidden" style={card}>
+      <div className="rounded-lg overflow-hidden" style={card}>
         <p className="px-6 py-3 text-sm" style={{ color: muted }}>Pré-visualização</p>
         <iframe src="/api/admin/return?preview=1" title="Pré-visualização do email de retorno" className="w-full" style={{ height: 760, border: 0, background: "#ffffff" }} />
       </div>

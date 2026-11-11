@@ -1,44 +1,22 @@
 import type { CSSProperties } from "react";
 
-// Estilos compartilhados do painel (tema retro amber)
-export const card: CSSProperties = {
-  background: "rgba(255, 176, 0, 0.05)",
-  border: "1px solid rgba(255, 176, 0, 0.15)",
-};
-export const field: CSSProperties = {
-  background: "rgba(255, 176, 0, 0.1)",
-  border: "1px solid rgba(255, 176, 0, 0.3)",
-  color: "#e8e0c8",
-};
-export const amberButton: CSSProperties = {
-  background: "rgba(255, 176, 0, 0.2)",
-  border: "1px solid rgba(255, 176, 0, 0.4)",
-  color: "#ffb000",
-};
-export const greenButton: CSSProperties = {
-  background: "rgba(34, 197, 94, 0.2)",
-  border: "1px solid rgba(34, 197, 94, 0.4)",
-  color: "#22c55e",
-};
-export const redButton: CSSProperties = {
-  background: "rgba(239, 68, 68, 0.1)",
-  border: "1px solid rgba(239, 68, 68, 0.3)",
-  color: "#ef4444",
-};
-export const neutralButton: CSSProperties = {
-  background: "rgba(255, 255, 255, 0.05)",
-  border: "1px solid rgba(255, 255, 255, 0.1)",
-  color: "rgba(232, 224, 200, 0.6)",
-};
-export const text = "#e8e0c8";
-export const muted = "rgba(232, 224, 200, 0.6)";
-export const faint = "rgba(232, 224, 200, 0.5)";
+// Estilos compartilhados do painel, no mesmo modelo de leitura dos emails:
+// fundo branco, texto quase preto, bordas cinza. Cor só em links e em estados.
+export const card: CSSProperties = { background: "#ffffff", border: "1px solid #e5e5e5" };
+export const field: CSSProperties = { background: "#ffffff", border: "1px solid #cfcfcf", color: "#1a1a1a" };
+/** Ação principal da tela (uma por tela, de preferência) */
+export const primaryButton: CSSProperties = { background: "#1a1a1a", border: "1px solid #1a1a1a", color: "#ffffff" };
+/** Ações secundárias */
+export const button: CSSProperties = { background: "#ffffff", border: "1px solid #cfcfcf", color: "#1a1a1a" };
+export const redButton: CSSProperties = { background: "#ffffff", border: "1px solid #e3b4b4", color: "#b91c1c" };
+export const neutralButton: CSSProperties = { background: "#ffffff", border: "1px solid #e5e5e5", color: "#6b6b6b" };
+export const text = "#1a1a1a";
+export const muted = "#6b6b6b";
+export const faint = "#6b6b6b";
+export const link = "#0b4fb3";
 
 export function messageBox(type: "success" | "error"): CSSProperties {
-  const rgb = type === "success" ? "34, 197, 94" : "239, 68, 68";
-  return {
-    background: `rgba(${rgb}, 0.1)`,
-    border: `1px solid rgba(${rgb}, 0.3)`,
-    color: type === "success" ? "#22c55e" : "#ef4444",
-  };
+  return type === "success"
+    ? { background: "#f0f7f2", border: "1px solid #b9dcc5", color: "#15603a" }
+    : { background: "#fdf3f3", border: "1px solid #e3b4b4", color: "#9b1c1c" };
 }

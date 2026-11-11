@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { sanitizeUrl } from "@/lib/validation";
-import { amberButton, card, faint, muted, text } from "@/components/admin/styles";
+import { button, card, faint, muted, text } from "@/components/admin/styles";
 import { MIN_RELEVANCE } from "@/pipeline/select";
 import { outletName } from "@/pipeline/score";
 
@@ -60,7 +60,7 @@ export default async function RadarPage() {
       </div>
 
       {stories.length > 0 && latest && (
-        <section className="p-6 rounded-2xl" style={{ ...card, border: "1px solid rgba(255, 176, 0, 0.4)" }}>
+        <section className="p-6 rounded-lg" style={{ ...card, border: "1px solid #bdbdbd" }}>
           <h2 className="text-lg font-semibold" style={{ color: text }}>
             Top do dia
           </h2>
@@ -89,11 +89,11 @@ export default async function RadarPage() {
                 <div
                   key={story.id}
                   className="flex items-start gap-3 pb-4"
-                  style={{ borderBottom: "1px solid rgba(255, 176, 0, 0.1)", opacity: isUsed ? 0.5 : 1 }}
+                  style={{ borderBottom: "1px solid #f2f2f3", opacity: isUsed ? 0.5 : 1 }}
                 >
                   <span
                     className="shrink-0 w-12 text-center text-sm font-bold py-1 rounded-lg"
-                    style={{ background: "rgba(255, 176, 0, 0.15)", color: "#ffb000" }}
+                    style={{ background: "#e5e5e5", color: "#1a1a1a" }}
                     title="Pontuação de 0 a 100"
                   >
                     {Math.round(story.score)}
@@ -101,12 +101,12 @@ export default async function RadarPage() {
                   <div className="flex-1 min-w-0">
                     <p className="text-xs" style={{ color: faint }}>
                       {story.status === "selected" && (
-                        <span className="font-semibold" style={{ color: "#22c55e" }}>
+                        <span className="font-semibold" style={{ color: "#15803d" }}>
                           Sugerida ·{" "}
                         </span>
                       )}
                       {story.status !== "selected" && story.relevance < MIN_RELEVANCE && (
-                        <span className="font-semibold" style={{ color: "#3b82f6" }}>
+                        <span className="font-semibold" style={{ color: "#1d4ed8" }}>
                           Muito repercutida, nota baixa ·{" "}
                         </span>
                       )}
@@ -135,14 +135,14 @@ export default async function RadarPage() {
                     </p>
                   </div>
                   {isUsed ? (
-                    <span className="shrink-0 text-xs py-2" style={{ color: "#22c55e" }}>
+                    <span className="shrink-0 text-xs py-2" style={{ color: "#15803d" }}>
                       Já cadastrada
                     </span>
                   ) : (
                     <Link
                       href={`/admin/news?${query.toString()}`}
-                      className="shrink-0 px-4 py-2 rounded-xl text-sm"
-                      style={amberButton}
+                      className="shrink-0 px-4 py-2 rounded-md text-sm"
+                      style={button}
                     >
                       Usar →
                     </Link>
@@ -155,7 +155,7 @@ export default async function RadarPage() {
       )}
 
       {items.length === 0 && (
-        <div className="p-8 rounded-2xl text-center" style={card}>
+        <div className="p-8 rounded-lg text-center" style={card}>
           <p style={{ color: muted }}>
             Nada coletado ainda. A coleta roda quatro vezes por dia, ou manualmente com{" "}
             <code>npm run collect</code>.
@@ -167,7 +167,7 @@ export default async function RadarPage() {
         const groupItems = items.filter((item) => item.sourceGroup === group);
         if (groupItems.length === 0) return null;
         return (
-          <section key={group} className="p-6 rounded-2xl" style={card}>
+          <section key={group} className="p-6 rounded-lg" style={card}>
             <h2 className="text-lg font-semibold mb-4" style={{ color: text }}>
               {label} ({groupItems.length})
             </h2>
@@ -184,11 +184,11 @@ export default async function RadarPage() {
                   <div
                     key={item.id}
                     className="flex items-start gap-3 pb-3"
-                    style={{ borderBottom: "1px solid rgba(255, 176, 0, 0.1)", opacity: isUsed ? 0.5 : 1 }}
+                    style={{ borderBottom: "1px solid #f2f2f3", opacity: isUsed ? 0.5 : 1 }}
                   >
                     <div className="flex-1 min-w-0">
                       <p className="text-xs" style={{ color: faint }}>
-                        <span style={{ color: "#ffb000" }}>{item.sourceName}</span>
+                        <span style={{ color: "#1a1a1a" }}>{item.sourceName}</span>
                         {" · "}
                         {new Intl.DateTimeFormat("pt-BR", {
                           day: "numeric",
@@ -214,14 +214,14 @@ export default async function RadarPage() {
                       )}
                     </div>
                     {isUsed ? (
-                      <span className="shrink-0 text-xs py-2" style={{ color: "#22c55e" }}>
+                      <span className="shrink-0 text-xs py-2" style={{ color: "#15803d" }}>
                         Já cadastrada
                       </span>
                     ) : (
                       <Link
                         href={`/admin/news?${query.toString()}`}
-                        className="shrink-0 px-4 py-2 rounded-xl text-sm"
-                        style={amberButton}
+                        className="shrink-0 px-4 py-2 rounded-md text-sm"
+                        style={button}
                       >
                         Usar →
                       </Link>

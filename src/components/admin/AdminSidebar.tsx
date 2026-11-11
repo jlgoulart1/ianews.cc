@@ -4,12 +4,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 const menuItems = [
-  { href: "/admin", label: "Dashboard", icon: "📊" },
-  { href: "/admin/radar", label: "Radar", icon: "📡" },
-  { href: "/admin/news", label: "Notícias", icon: "📰" },
-  { href: "/admin/editions", label: "Edições", icon: "📧" },
-  { href: "/admin/subscribers", label: "Assinantes", icon: "👥" },
-  { href: "/admin/retorno", label: "Email de retorno", icon: "👋" },
+  { href: "/admin", label: "Painel" },
+  { href: "/admin/radar", label: "Radar" },
+  { href: "/admin/news", label: "Notícias" },
+  { href: "/admin/editions", label: "Edições" },
+  { href: "/admin/subscribers", label: "Assinantes" },
+  { href: "/admin/retorno", label: "Email de retorno" },
 ];
 
 export function AdminSidebar() {
@@ -26,21 +26,21 @@ export function AdminSidebar() {
     <aside
       className="w-64 min-h-screen p-6 flex flex-col"
       style={{
-        background: "rgba(255, 176, 0, 0.03)",
-        borderRight: "1px solid rgba(255, 176, 0, 0.1)",
+        background: "#f6f6f7",
+        borderRight: "1px solid #f2f2f3",
       }}
     >
       <div className="mb-8">
         <Link href="/admin">
           <h1
-            className="text-xl font-bold tracking-wider"
-            style={{ color: "#ffb000" }}
+            className="text-xl font-bold"
+            style={{ color: "#1a1a1a" }}
           >
-            IA NEWS
+            IA News
           </h1>
           <p
             className="text-xs mt-1"
-            style={{ color: "rgba(232, 224, 200, 0.5)" }}
+            style={{ color: "#6b6b6b" }}
           >
             Admin
           </p>
@@ -55,31 +55,30 @@ export function AdminSidebar() {
             <Link
               key={item.href}
               href={item.href}
-              className="flex items-center gap-3 px-4 py-3 rounded-xl transition-all"
+              className="flex items-center gap-3 px-4 py-2.5 rounded-md"
               style={{
                 background: isActive
-                  ? "rgba(255, 176, 0, 0.15)"
+                  ? "#e5e5e5"
                   : "transparent",
                 border: isActive
-                  ? "1px solid rgba(255, 176, 0, 0.3)"
+                  ? "1px solid #cfcfcf"
                   : "1px solid transparent",
-                color: isActive ? "#ffb000" : "#e8e0c8",
+                color: "#1a1a1a",
+                fontWeight: isActive ? 700 : 400,
               }}
             >
-              <span>{item.icon}</span>
               <span className="text-sm font-medium">{item.label}</span>
             </Link>
           );
         })}
       </nav>
 
-      <div className="pt-6 border-t" style={{ borderColor: "rgba(255, 176, 0, 0.1)" }}>
+      <div className="pt-6 border-t" style={{ borderColor: "#f2f2f3" }}>
         <button
           onClick={handleLogout}
-          className="flex items-center gap-3 px-4 py-3 rounded-xl transition-all w-full hover:bg-red-500/10"
-          style={{ color: "rgba(232, 224, 200, 0.6)" }}
+          className="flex items-center gap-3 px-4 py-3 rounded-md w-full"
+          style={{ color: "#6b6b6b" }}
         >
-          <span>🚪</span>
           <span className="text-sm">Sair</span>
         </button>
       </div>

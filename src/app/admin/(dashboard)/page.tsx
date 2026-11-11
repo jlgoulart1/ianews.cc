@@ -45,37 +45,34 @@ function MetricCard({
   title,
   value,
   subtitle,
-  icon,
 }: {
   title: string;
   value: string | number;
   subtitle?: string;
-  icon: string;
 }) {
   return (
     <div
-      className="p-6 rounded-2xl"
+      className="p-6 rounded-lg"
       style={{
-        background: "rgba(255, 176, 0, 0.05)",
-        border: "1px solid rgba(255, 176, 0, 0.15)",
+        background: "#ffffff",
+        border: "1px solid #e5e5e5",
       }}
     >
       <div className="flex items-center gap-3 mb-3">
-        <span className="text-2xl">{icon}</span>
         <span
           className="text-sm font-medium"
-          style={{ color: "rgba(232, 224, 200, 0.6)" }}
+          style={{ color: "#6b6b6b" }}
         >
           {title}
         </span>
       </div>
-      <p className="text-3xl font-bold" style={{ color: "#ffb000" }}>
+      <p className="text-3xl font-bold" style={{ color: "#1a1a1a" }}>
         {value}
       </p>
       {subtitle && (
         <p
           className="text-sm mt-1"
-          style={{ color: "rgba(232, 224, 200, 0.5)" }}
+          style={{ color: "#6b6b6b" }}
         >
           {subtitle}
         </p>
@@ -103,28 +100,28 @@ export default async function AdminDashboardPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold" style={{ color: "#e8e0c8" }}>
+        <h1 className="text-2xl font-bold" style={{ color: "#1a1a1a" }}>
           Dashboard
         </h1>
-        <p style={{ color: "rgba(232, 224, 200, 0.6)" }}>
-          Visão geral do IA News
+        <p style={{ color: "#6b6b6b" }}>
+          Visão geral
         </p>
       </div>
 
       <div
-        className="p-6 rounded-2xl"
-        style={{ background: "rgba(255, 176, 0, 0.08)", border: "1px solid rgba(255, 176, 0, 0.4)" }}
+        className="p-6 rounded-lg"
+        style={{ background: "#f6f6f7", border: "1px solid #bdbdbd" }}
       >
-        <h2 className="text-lg font-semibold" style={{ color: "#e8e0c8" }}>
+        <h2 className="text-lg font-semibold" style={{ color: "#1a1a1a" }}>
           Edição em andamento
         </h2>
         {current ? (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="font-medium" style={{ color: "#e8e0c8" }}>
+              <p className="font-medium" style={{ color: "#1a1a1a" }}>
                 #{current.editionNumber} · {current.subject}
               </p>
-              <p className="text-sm mt-1" style={{ color: "rgba(232, 224, 200, 0.6)" }}>
+              <p className="text-sm mt-1" style={{ color: "#6b6b6b" }}>
                 {current.status === "scheduled" && current.scheduledFor
                   ? `Agendada para ${new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(current.scheduledFor)}`
                   : current.status === "sending"
@@ -132,26 +129,26 @@ export default async function AdminDashboardPage() {
                     : "Rascunho, aguardando sua revisão"}
                 {" · "}
                 {current.news.length} notícias
-                {flagged > 0 && <span style={{ color: "#ef4444" }}> · {flagged} com aviso para conferir</span>}
+                {flagged > 0 && <span style={{ color: "#b91c1c" }}> · {flagged} com aviso para conferir</span>}
                 {" · "}
                 vai para {confirmed} {confirmed === 1 ? "assinante confirmado" : "assinantes confirmados"}
               </p>
             </div>
             <a
               href={`/admin/editions/${current.id}`}
-              className="px-6 py-3 rounded-xl font-medium"
-              style={{ background: "rgba(255, 176, 0, 0.2)", border: "1px solid rgba(255, 176, 0, 0.4)", color: "#ffb000" }}
+              className="px-6 py-3 rounded-md font-medium"
+              style={{ background: "#1a1a1a", border: "1px solid #1a1a1a", color: "#ffffff" }}
             >
               Revisar e corrigir →
             </a>
           </div>
         ) : (
-          <p className="mt-2 text-sm" style={{ color: "rgba(232, 224, 200, 0.6)" }}>
+          <p className="mt-2 text-sm" style={{ color: "#6b6b6b" }}>
             Nenhuma edição em rascunho. O rascunho automático é criado toda manhã, ou crie uma em Edições.
           </p>
         )}
         {lastRuns.length > 0 && (
-          <p className="mt-4 text-xs" style={{ color: "rgba(232, 224, 200, 0.4)" }}>
+          <p className="mt-4 text-xs" style={{ color: "#8a8a8a" }}>
             Últimas execuções:{" "}
             {lastRuns
               .map(
@@ -165,70 +162,66 @@ export default async function AdminDashboardPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
-          icon="👥"
           title="Assinantes ativos"
           value={metrics.subscribers.active}
           subtitle={`${metrics.subscribers.inactive} inativos`}
         />
         <MetricCard
-          icon="📧"
           title="Edições enviadas"
           value={metrics.newsletters.total}
         />
         <MetricCard
-          icon="📰"
-          title="Notícias Curadas"
+          title="Notícias cadastradas"
           value={metrics.news.total}
         />
         <MetricCard
-          icon="📊"
           title="Total de assinantes"
           value={metrics.subscribers.total}
         />
       </div>
 
       <div
-        className="p-6 rounded-2xl"
+        className="p-6 rounded-lg"
         style={{
-          background: "rgba(255, 176, 0, 0.05)",
-          border: "1px solid rgba(255, 176, 0, 0.15)",
+          background: "#ffffff",
+          border: "1px solid #e5e5e5",
         }}
       >
-        <h2 className="text-lg font-semibold mb-4" style={{ color: "#e8e0c8" }}>
-          Últimas Newsletters
+        <h2 className="text-lg font-semibold mb-4" style={{ color: "#1a1a1a" }}>
+          Últimas edições enviadas
         </h2>
         {metrics.newsletters.recent.length === 0 ? (
-          <p style={{ color: "rgba(232, 224, 200, 0.5)" }}>
-            Nenhuma newsletter enviada ainda.
+          <p style={{ color: "#6b6b6b" }}>
+            Nenhuma edição enviada ainda.
           </p>
         ) : (
           <div className="space-y-3">
             {metrics.newsletters.recent.map((newsletter) => (
               <div
                 key={newsletter.id}
-                className="flex items-center justify-between p-4 rounded-xl"
+                className="flex items-center justify-between p-4 rounded-md"
                 style={{
-                  background: "rgba(255, 176, 0, 0.03)",
-                  border: "1px solid rgba(255, 176, 0, 0.1)",
+                  background: "#f6f6f7",
+                  border: "1px solid #f2f2f3",
                 }}
               >
                 <div>
                   <p
                     className="font-medium text-sm"
-                    style={{ color: "#e8e0c8" }}
+                    style={{ color: "#1a1a1a" }}
                   >
                     {newsletter.subject}
                   </p>
                   <p
                     className="text-xs mt-1"
-                    style={{ color: "rgba(232, 224, 200, 0.5)" }}
+                    style={{ color: "#6b6b6b" }}
                   >
                     {newsletter.newsCount} notícias
                   </p>
                 </div>
                 <p
                   className="text-sm"
-                  style={{ color: "rgba(232, 224, 200, 0.5)" }}
+                  style={{ color: "#6b6b6b" }}
                 >
                   {newsletter.sentAt && new Intl.DateTimeFormat("pt-BR", {
                     day: "numeric",

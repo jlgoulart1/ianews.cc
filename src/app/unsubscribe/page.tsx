@@ -1,7 +1,8 @@
-import { RetroGrid } from "@/components/RetroGrid";
+import { Page } from "@/components/Page";
 import { UnsubscribeClient } from "./unsubscribe-client";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Cancelar inscrição - IA News", robots: { index: false } };
 
 export default async function UnsubscribePage({
   searchParams,
@@ -12,9 +13,8 @@ export default async function UnsubscribePage({
   const token = typeof params.token === "string" ? params.token : null;
 
   return (
-    <>
-      <RetroGrid />
+    <Page>
       <UnsubscribeClient token={token} />
-    </>
+    </Page>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  amberButton,
+  button,
   card,
   faint,
   field,
@@ -126,7 +126,7 @@ export default function NewsPage() {
     load();
   };
 
-  const inputClass = "w-full px-4 py-3 rounded-xl outline-none";
+  const inputClass = "w-full px-4 py-3 rounded-md outline-none";
 
   return (
     <div className="space-y-8 max-w-4xl">
@@ -140,12 +140,12 @@ export default function NewsPage() {
       </div>
 
       {message && (
-        <div className="p-4 rounded-xl" style={messageBox(message.type)}>
+        <div className="p-4 rounded-md" style={messageBox(message.type)}>
           {message.text}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="p-6 rounded-2xl space-y-4" style={card}>
+      <form onSubmit={handleSubmit} className="p-6 rounded-lg space-y-4" style={card}>
         <h2 className="text-lg font-semibold" style={{ color: text }}>
           {editingId ? "Editar notícia" : "Nova notícia"}
         </h2>
@@ -199,7 +199,7 @@ export default function NewsPage() {
               type="date"
               value={form.publishedAt}
               onChange={set("publishedAt")}
-              className="ml-2 px-3 py-2 rounded-xl outline-none"
+              className="ml-2 px-3 py-2 rounded-md outline-none"
               style={field}
             />
           </label>
@@ -211,7 +211,7 @@ export default function NewsPage() {
                 setEditingId(null);
                 setForm(emptyForm());
               }}
-              className="px-6 py-3 rounded-xl font-medium"
+              className="px-6 py-3 rounded-md font-medium"
               style={neutralButton}
             >
               Cancelar
@@ -220,8 +220,8 @@ export default function NewsPage() {
           <button
             type="submit"
             disabled={saving}
-            className="px-6 py-3 rounded-xl font-medium transition-all hover:scale-[1.02] disabled:opacity-50"
-            style={amberButton}
+            className="px-6 py-3 rounded-md font-medium disabled:opacity-50"
+            style={button}
           >
             {saving ? "Salvando..." : editingId ? "Salvar alterações" : "Cadastrar notícia"}
           </button>
@@ -232,20 +232,20 @@ export default function NewsPage() {
         {loading ? (
           <p style={{ color: muted }}>Carregando...</p>
         ) : news.length === 0 ? (
-          <div className="p-8 rounded-2xl text-center" style={card}>
+          <div className="p-8 rounded-lg text-center" style={card}>
             <p style={{ color: muted }}>Nenhuma notícia cadastrada ainda.</p>
           </div>
         ) : (
           news.map((item) => {
             const locked = item.newsletter?.status === "sent" || item.newsletter?.status === "sending";
             return (
-              <div key={item.id} className="p-6 rounded-2xl" style={card}>
+              <div key={item.id} className="p-6 rounded-lg" style={card}>
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-3 mb-2 text-xs">
                       <span
                         className="font-medium px-2 py-1 rounded"
-                        style={{ background: "rgba(255, 176, 0, 0.1)", color: "#ffb000" }}
+                        style={{ background: "#f2f2f3", color: "#1a1a1a" }}
                       >
                         {item.source}
                       </span>
@@ -257,7 +257,7 @@ export default function NewsPage() {
                           timeZone: "UTC",
                         }).format(new Date(item.publishedAt))}
                       </span>
-                      <span style={{ color: item.newsletter ? "#22c55e" : faint }}>
+                      <span style={{ color: item.newsletter ? "#15803d" : faint }}>
                         {item.newsletter
                           ? `Edição #${item.newsletter.editionNumber ?? "?"}`
                           : "Sem edição"}
@@ -280,14 +280,14 @@ export default function NewsPage() {
                     <div className="flex shrink-0 gap-2">
                       <button
                         onClick={() => startEdit(item)}
-                        className="px-4 py-2 rounded-xl text-sm"
-                        style={amberButton}
+                        className="px-4 py-2 rounded-md text-sm"
+                        style={button}
                       >
                         Editar
                       </button>
                       <button
                         onClick={() => handleDelete(item)}
-                        className="px-4 py-2 rounded-xl text-sm"
+                        className="px-4 py-2 rounded-md text-sm"
                         style={redButton}
                       >
                         Remover
