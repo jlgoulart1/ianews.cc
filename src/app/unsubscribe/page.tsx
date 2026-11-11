@@ -3,12 +3,13 @@ import { UnsubscribeClient } from "./unsubscribe-client";
 
 export const dynamic = "force-dynamic";
 
-export default function UnsubscribePage({
+export default async function UnsubscribePage({
   searchParams,
 }: {
-  searchParams: { token?: string | string[] };
+  searchParams: Promise<{ token?: string | string[] }>;
 }) {
-  const token = typeof searchParams.token === "string" ? searchParams.token : null;
+  const params = await searchParams;
+  const token = typeof params.token === "string" ? params.token : null;
 
   return (
     <>

@@ -11,30 +11,3 @@ export function getResend(): Resend {
   }
   return resendClient;
 }
-
-export async function sendNewsletter(
-  to: string[],
-  subject: string,
-  htmlContent: string
-) {
-  const resend = getResend();
-  const batchSize = 25;
-  const results = [];
-
-  for (let i = 0; i < to.length; i += batchSize) {
-    const batch = to.slice(i, i + batchSize);
-    const batchResults = await Promise.all(
-      batch.map((email) =>
-        resend.emails.send({
-          from: "IA News <newsletter@ianews.cc>",
-          to: email,
-          subject,
-          html: htmlContent,
-        })
-      )
-    );
-    results.push(...batchResults);
-  }
-
-  return results;
-}
