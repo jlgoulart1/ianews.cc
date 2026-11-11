@@ -7,6 +7,8 @@ import { outletName } from "@/pipeline/score";
 
 export const dynamic = "force-dynamic";
 
+const HIGH_COVERAGE = 4; // fontes independentes a partir das quais a história aparece mesmo com nota baixa
+
 const GROUPS: Record<string, string> = {
   brasil: "Imprensa brasileira",
   regulacao: "Regulação e governo",
@@ -34,7 +36,12 @@ export default async function RadarPage() {
   const latest = await prisma.story.findFirst({ orderBy: { day: "desc" }, select: { day: true } });
   const stories = latest
     ? await prisma.story.findMany({
-        where: { day: latest.day, relevance: { gte: MIN_RELEVANCE } },
+        // Entra o que tem nota para edição e também o que repercutiu muito mesmo com nota baixa:
+        // a decisão final sobre essas é do editor.
+        where: {
+          day: latest.day,
+          OR: [{ relevance: { gte: MIN_RELEVANCE } }, { sourceCount: { gte: HIGH_COVERAGE } }],
+        },
         orderBy: [{ status: "desc" }, { score: "desc" }],
         take: 15,
         include: { items: { orderBy: { publishedAt: "desc" } } },
@@ -96,6 +103,11 @@ export default async function RadarPage() {
                       {story.status === "selected" && (
                         <span className="font-semibold" style={{ color: "#22c55e" }}>
                           Sugerida ·{" "}
+                        </span>
+                      )}
+                      {story.status !== "selected" && story.relevance < MIN_RELEVANCE && (
+                        <span className="font-semibold" style={{ color: "#3b82f6" }}>
+                          Muito repercutida, nota baixa ·{" "}
                         </span>
                       )}
                       {story.category} · relevância {story.relevance}/10 · {story.sourceCount}{" "}
