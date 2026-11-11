@@ -23,6 +23,7 @@ Site: https://www.ianews.cc (deploy na Vercel, branch `main`).
 | --- | --- |
 | Framework | Next.js 16 (App Router, React 19, TypeScript) |
 | Estilo | Tailwind CSS 4, tema "retro amber" (fundo escuro, âmbar `#ffb000`, fonte mono) |
+| Emails | Modelo "Direto": fonte do próprio aparelho, fundo branco, corpo de 17 px, uma coluna alinhada à esquerda. Sem monoespaçada, caixa alta, numeração, emojis, divisórias ou caixas; só os links têm cor. O site e o painel seguem no tema escuro |
 | Banco | PostgreSQL via Prisma 5 (`prisma/schema.prisma`) |
 | Email | Resend, remetente `IA News <newsletter@ianews.cc>` |
 | Deploy | Vercel, cron em `vercel.json` |

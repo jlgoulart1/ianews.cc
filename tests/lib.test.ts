@@ -108,16 +108,24 @@ describe("template do email", () => {
     expect(html).toContain("https://x.com/a?b=1&amp;c=2");
   });
 
-  it("inclui edição, seção preenchida, impacto e cancelamento", () => {
-    expect(html).toContain("IA NEWS #7");
-    expect(html).toContain("O que isso muda para você");
+  it("inclui notícia, impacto, fonte, seção preenchida e cancelamento", () => {
+    expect(html).toContain("Para você:");
+    expect(html).toContain("Muda tudo");
+    expect(html).toContain("Ler no Fonte");
     expect(html).toContain("Curiosidade");
     expect(html).toContain("Linha 2");
     expect(html).toContain("unsubscribe?token=abc");
   });
 
+  it("segue o modelo de leitura: fonte do aparelho, sem monoespaçada, sem caixa alta, sem emoji", () => {
+    expect(html).toContain("-apple-system");
+    expect(html).not.toMatch(/Menlo|Courier|monospace/);
+    expect(html).not.toContain("text-transform");
+    expect(html).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+  });
+
   it("omite seção vazia", () => {
-    expect(html).not.toContain("No Meu Radar");
+    expect(html).not.toContain("No meu radar");
   });
 });
 

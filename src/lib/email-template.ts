@@ -18,37 +18,34 @@ export interface EmailEdition {
   curiosidadeContent?: string | null;
 }
 
-const FONT = "Menlo, Monaco, 'Courier New', monospace";
-const DIVIDER = `<div style="border-top: 1px solid #3d3820; margin: 20px 0;"></div>`;
-const P_STYLE = "color: #e8e0c8; font-size: 15px; line-height: 1.7;";
-const SMALL = `color: #a89870; font-size: 11px; font-family: ${FONT};`;
+// Modelo "Direto": prioridade total à leitura.
+// Fonte do próprio aparelho (nada para baixar), fundo claro, uma coluna, alinhado à esquerda,
+// sem caixa alta, numeração, emojis, divisórias ou caixas. Só os links têm cor.
+const FONT =
+  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+const TEXT = "#1a1a1a";
+const MUTED = "#6b6b6b";
+const LINK = "#0b4fb3";
+const P = `margin: 0; font-family: ${FONT}; font-size: 17px; line-height: 1.55; color: ${TEXT};`;
+const A = `color: ${LINK}; text-decoration: underline;`;
 
-function paragraphs(text: string): string {
+function paragraphs(text: string, first = "0"): string {
   return escapeHtml(text)
     .split(/\n+/)
     .filter((line) => line.trim().length > 0)
-    .map((line, i) => `<p style="${P_STYLE} margin: ${i === 0 ? "0" : "12px 0 0 0"};">${line}</p>`)
+    .map((line, i) => `<p style="${P} margin-top: ${i === 0 ? first : "12px"};">${line}</p>`)
     .join("");
 }
 
-function button(label: string, url: string, primary: boolean): string {
-  const style = primary
-    ? "background-color: #ffb000; color: #0f0f0a; border: 1px solid #ffb000;"
-    : "background-color: #0f0f0a; color: #a89870; border: 1px solid #3d3820;";
-  return `<a href="${escapeHtml(url)}" style="display: inline-block; padding: 14px 24px; margin: 6px 4px; font-size: 14px; font-weight: bold; text-decoration: none; border-radius: 6px; font-family: ${FONT}; ${style}">${escapeHtml(label)}</a>`;
+function button(label: string, url: string): string {
+  return `<a href="${escapeHtml(url)}" style="display: inline-block; padding: 14px 26px; font-family: ${FONT}; font-size: 17px; font-weight: 600; color: #ffffff; background-color: ${TEXT}; text-decoration: none; border-radius: 8px;">${escapeHtml(label)}</a>`;
 }
 
 /**
- * Moldura comum de todos os emails: cabeçalho, corpo e rodapé.
+ * Moldura comum de todos os emails.
  * `preheader` é o texto que aparece ao lado do assunto na caixa de entrada.
  */
-function layout(params: {
-  title: string;
-  tagline: string;
-  preheader: string;
-  body: string;
-  footer: string;
-}): string {
+function layout(params: { date?: string; preheader: string; body: string; footer: string }): string {
   return `<!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" lang="pt-BR">
 <head>
@@ -56,42 +53,34 @@ function layout(params: {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="x-apple-disable-message-reformatting">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
   <meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no">
   <title>IA News</title>
   <style>
-    * { box-sizing: border-box; }
-    body, table, td, p, a, h1, h2 { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    body, table, td, p, a, h2 { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
     table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse; }
     @media only screen and (max-width: 620px) {
-      .email-container { width: 100% !important; max-width: 100% !important; }
-      .email-content { padding: 24px 16px !important; }
-      .footer-content { padding: 24px 16px !important; }
+      .email-content { padding: 24px 20px 32px 20px !important; }
     }
   </style>
 </head>
-<body style="margin: 0; padding: 0; width: 100%; background-color: #0f0f0a; font-family: ${FONT};">
+<body style="margin: 0; padding: 0; width: 100%; background-color: #ffffff;">
   <div style="display: none; max-height: 0; overflow: hidden; opacity: 0;">${escapeHtml(params.preheader)}</div>
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0f0f0a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff;">
     <tr>
       <td align="center" style="padding: 0;">
-        <table role="presentation" class="email-container" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; width: 100%; background-color: #0f0f0a;">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; width: 100%;">
           <tr>
-            <td class="email-content" style="padding: 40px 24px;">
-              <div style="text-align: center; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid #3d3820;">
-                <h1 style="font-size: 28px; font-weight: bold; color: #ffd666; margin: 0 0 8px 0; letter-spacing: 4px;">
-                  ✉️ ${escapeHtml(params.title)}
-                </h1>
-                <p style="color: #a89870; font-size: 12px; margin: 0; text-transform: uppercase; letter-spacing: 1px;">
-                  ${escapeHtml(params.tagline)}
-                </p>
-              </div>
+            <td class="email-content" style="padding: 32px 24px 40px 24px; text-align: left;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td style="font-family: ${FONT}; font-size: 16px; font-weight: 700; color: ${TEXT};">IA News</td>
+                  <td align="right" style="font-family: ${FONT}; font-size: 14px; color: ${MUTED};">${escapeHtml(params.date ?? "")}</td>
+                </tr>
+              </table>
               ${params.body}
-            </td>
-          </tr>
-          <tr>
-            <td class="footer-content" style="text-align: center; background-color: #1a1a12; padding: 30px 24px;">
-              ${params.footer}
+              <p style="${P} font-size: 14px; color: ${MUTED}; margin-top: 44px;">${params.footer}</p>
             </td>
           </tr>
         </table>
@@ -102,51 +91,23 @@ function layout(params: {
 </html>`;
 }
 
-function renderNewsItem(item: EmailNewsItem, index: number, total: number): string {
+function renderNewsItem(item: EmailNewsItem): string {
   const url = escapeHtml(sanitizeUrl(item.originalUrl));
-  const why = item.whyItMatters
-    ? `<p style="${P_STYLE} font-size: 14px; margin: 0 0 14px 0; padding: 12px 14px; border-left: 3px solid #ffb000; background-color: #1a1a12;">
-        <strong style="color: #ffd666;">O que isso muda para você:</strong> ${escapeHtml(item.whyItMatters)}
-      </p>`
+  const why = item.whyItMatters?.trim()
+    ? `<p style="${P} margin-top: 10px;"><strong>Para você:</strong> ${escapeHtml(item.whyItMatters)}</p>`
     : "";
-
   return `
-    <div style="padding: 22px 0; ${index < total - 1 ? "border-bottom: 1px solid #3d3820;" : ""}">
-      <p style="color: #ffb000; font-size: 11px; margin: 0 0 10px 0; letter-spacing: 2px; font-weight: bold;">
-        ${String(index + 1).padStart(2, "0")} <span style="color: #a89870; font-weight: normal;">· ${escapeHtml(item.source).toUpperCase()}</span>
-      </p>
-      <h2 style="font-size: 19px; margin: 0 0 12px 0; line-height: 1.4;">
-        <a href="${url}" style="color: #ffd666; text-decoration: none;">${escapeHtml(item.title)}</a>
-      </h2>
-      <p style="${P_STYLE} margin: 0 0 14px 0;">${escapeHtml(item.summary)}</p>
-      ${why}
-      <a href="${url}" style="color: #ffb000; font-size: 13px; text-decoration: none; font-weight: 500;">
-        Ler na fonte →
-      </a>
-    </div>`;
+    <h2 style="margin: 34px 0 8px 0; font-family: ${FONT}; font-size: 21px; line-height: 1.25; font-weight: 700; color: ${TEXT};">${escapeHtml(item.title)}</h2>
+    <p style="${P}">${escapeHtml(item.summary)}</p>
+    ${why}
+    <p style="${P} font-size: 15px; margin-top: 10px;"><a href="${url}" style="${A}">Ler no ${escapeHtml(item.source)}</a></p>`;
 }
 
-function renderSection(emoji: string, title: string, content?: string | null): string {
+function renderSection(title: string, content?: string | null): string {
   if (!content || !content.trim()) return "";
   return `
-    <div style="padding: 24px 0;">
-      <h2 style="font-size: 18px; font-weight: bold; color: #ffd666; margin: 0 0 16px 0;">
-        ${emoji} ${escapeHtml(title)}
-      </h2>
-      ${paragraphs(content)}
-    </div>
-    ${DIVIDER}`;
-}
-
-/** Tempo de leitura estimado, em minutos (200 palavras por minuto). */
-export function readingMinutes(edition: EmailEdition, news: EmailNewsItem[]): number {
-  const text = [
-    edition.intro,
-    edition.radarContent,
-    edition.curiosidadeContent,
-    ...news.flatMap((n) => [n.title, n.summary, n.whyItMatters]),
-  ].join(" ");
-  return Math.max(1, Math.round(text.split(/\s+/).filter(Boolean).length / 200));
+    <h2 style="margin: 34px 0 8px 0; font-family: ${FONT}; font-size: 21px; line-height: 1.25; font-weight: 700; color: ${TEXT};">${escapeHtml(title)}</h2>
+    ${paragraphs(content)}`;
 }
 
 /**
@@ -161,108 +122,52 @@ export function renderEditionEmail(params: {
   date?: Date;
 }): string {
   const { edition, news, unsubscribeUrl } = params;
-  const siteUrl = (params.siteUrl ?? "https://www.ianews.cc").replace(/\/$/, "");
   const date = new Intl.DateTimeFormat("pt-BR", {
     weekday: "long",
     day: "numeric",
     month: "long",
     timeZone: "America/Sao_Paulo",
-  }).format(params.date ?? new Date());
-  const minutes = readingMinutes(edition, news);
-  const count = news.length === 1 ? "1 notícia" : `${news.length} notícias`;
-  const intro = edition.intro?.trim()
-    ? paragraphs(edition.intro)
-    : `<p style="${P_STYLE} margin: 0;">O que aconteceu de mais importante em inteligência artificial, sem enrolação.</p>`;
+  })
+    .format(params.date ?? new Date())
+    .replace("-feira", "");
 
   const body = `
-    <p style="color: #a89870; font-size: 12px; margin: 0 0 16px 0; text-transform: uppercase; letter-spacing: 1px;">
-      ${escapeHtml(date)} · ${count} · ${minutes} min de leitura
-    </p>
-    <div style="margin-bottom: 8px;">${intro}</div>
-    ${DIVIDER}
-    ${news.map((item, i) => renderNewsItem(item, i, news.length)).join("")}
-    ${DIVIDER}
-    ${renderSection("🔭", edition.radarTitle || "No Meu Radar", edition.radarContent)}
-    ${renderSection("💡", edition.curiosidadeTitle || "Curiosidade", edition.curiosidadeContent)}
-    <div style="text-align: center; padding: 8px 0 0 0;">
-      <p style="${P_STYLE} font-size: 14px; margin: 0 0 6px 0;">Gostou? Encaminhe para alguém que precisa entender IA.</p>
-      <p style="margin: 0;">
-        <a href="${escapeHtml(siteUrl)}" style="color: #ffb000; font-size: 13px; text-decoration: none;">Recebeu de um amigo? Assine grátis →</a>
-      </p>
-    </div>`;
-
-  const footer = `
-    <p style="${SMALL} font-size: 12px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 1px;">
-      selecionado e revisado por humanos, com ajuda de IA
-    </p>
-    <p style="${SMALL} margin: 0 0 12px 0; opacity: 0.8;">
-      Você recebe este email porque se inscreveu no IA News.
-    </p>
-    <a href="${escapeHtml(`${siteUrl}/feedback`)}" style="${SMALL} text-decoration: underline;">Enviar feedback</a>
-    <span style="${SMALL}"> · </span>
-    <a href="${escapeHtml(unsubscribeUrl)}" style="${SMALL} text-decoration: underline;">Cancelar inscrição</a>`;
+    ${edition.intro?.trim() ? paragraphs(edition.intro, "22px") : ""}
+    ${news.map(renderNewsItem).join("")}
+    ${renderSection(edition.radarTitle || "No meu radar", edition.radarContent)}
+    ${renderSection(edition.curiosidadeTitle || "Curiosidade", edition.curiosidadeContent)}`;
 
   return layout({
-    title: `IA NEWS${edition.editionNumber ? ` #${edition.editionNumber}` : ""}`,
-    tagline: "O que importa em inteligência artificial hoje",
+    date,
     preheader: news.map((n) => n.title).join(" · ").slice(0, 140),
     body,
-    footer,
+    footer: `Selecionado e revisado por humanos, com ajuda de IA. Você assinou em ianews.cc. <a href="${escapeHtml(unsubscribeUrl)}" style="color: ${MUTED}; text-decoration: underline;">Cancelar inscrição</a>`,
   });
 }
 
 /** Email de confirmação para quem acabou de se inscrever. */
 export function renderConfirmEmail(params: { confirmUrl: string; unsubscribeUrl: string }): string {
   return layout({
-    title: "IA NEWS",
-    tagline: "Confirme sua inscrição",
     preheader: "Falta um clique para você começar a receber.",
     body: `
-      <p style="${P_STYLE} margin: 0 0 16px 0;">Olá!</p>
-      <p style="${P_STYLE} margin: 0 0 16px 0;">
-        Recebemos seu pedido para assinar o <strong style="color: #ffd666;">IA News</strong>:
-        as notícias de inteligência artificial que importam, todo dia, em poucos minutos e em linguagem simples.
-      </p>
-      <p style="${P_STYLE} margin: 0 0 24px 0;">Para começar a receber, confirme seu email:</p>
-      <div style="text-align: center; margin: 0 0 24px 0;">${button("Confirmar inscrição", params.confirmUrl, true)}</div>
-      <p style="${P_STYLE} font-size: 13px; color: #a89870; margin: 0;">
-        Se você não pediu esta inscrição, é só ignorar este email. Nada será enviado.
-      </p>`,
-    footer: `<a href="${escapeHtml(params.unsubscribeUrl)}" style="${SMALL} text-decoration: underline;">Não quero receber</a>`,
+      <p style="${P} margin-top: 22px;">Falta um clique para você começar a receber o IA News: as notícias de inteligência artificial que importam, todo dia, em poucos minutos e em linguagem simples.</p>
+      <p style="margin: 24px 0 0 0;">${button("Confirmar inscrição", params.confirmUrl)}</p>
+      <p style="${P} font-size: 15px; color: ${MUTED}; margin-top: 24px;">Se você não pediu esta inscrição, ignore este email. Nada será enviado.</p>`,
+    footer: `<a href="${escapeHtml(params.unsubscribeUrl)}" style="color: ${MUTED}; text-decoration: underline;">Não quero receber</a>`,
   });
 }
 
 /** Email de retorno: pergunta à base antiga se quer continuar recebendo. */
 export function renderReturnEmail(params: { confirmUrl: string; unsubscribeUrl: string }): string {
   return layout({
-    title: "IA NEWS",
-    tagline: "Estamos de volta",
     preheader: "Você quer continuar recebendo? Leva um clique.",
     body: `
-      <p style="${P_STYLE} margin: 0 0 16px 0;">Olá!</p>
-      <p style="${P_STYLE} margin: 0 0 16px 0;">
-        Você se inscreveu no <strong style="color: #ffd666;">IA News</strong> e ficamos um bom tempo sem aparecer.
-        Voltamos, e com uma proposta nova:
-      </p>
-      <p style="${P_STYLE} margin: 0 0 8px 0;">→ <strong style="color: #ffd666;">Todo dia</strong>, as 3 a 5 notícias de IA que realmente importam.</p>
-      <p style="${P_STYLE} margin: 0 0 8px 0;">→ <strong style="color: #ffd666;">Poucos minutos</strong> de leitura, em linguagem simples.</p>
-      <p style="${P_STYLE} margin: 0 0 8px 0;">→ Em cada notícia, <strong style="color: #ffd666;">o que isso muda para você</strong> ou para a sua empresa.</p>
-      <p style="${P_STYLE} margin: 0 0 24px 0;">→ Continua <strong style="color: #ffd666;">gratuito</strong>.</p>
-      <p style="${P_STYLE} margin: 0 0 20px 0;">
-        Como passou bastante tempo, não queremos encher sua caixa de entrada sem perguntar.
-        <strong style="color: #ffd666;">Você quer continuar recebendo?</strong>
-      </p>
-      <div style="text-align: center; margin: 0 0 24px 0;">
-        ${button("Sim, quero continuar", params.confirmUrl, true)}
-        ${button("Não, obrigado", params.unsubscribeUrl, false)}
-      </div>
-      <p style="${P_STYLE} font-size: 13px; color: #a89870; margin: 0;">
-        Se você não responder, não enviaremos mais nada. Sem ressentimentos.
-      </p>`,
-    footer: `
-      <p style="${SMALL} margin: 0 0 12px 0; opacity: 0.8;">
-        Você recebe este email porque se inscreveu no IA News em ianews.cc.
-      </p>
-      <a href="${escapeHtml(params.unsubscribeUrl)}" style="${SMALL} text-decoration: underline;">Cancelar inscrição</a>`,
+      <p style="${P} margin-top: 22px;">Você se inscreveu no IA News e ficamos um bom tempo sem aparecer. Voltamos, com uma proposta nova.</p>
+      <p style="${P} margin-top: 12px;">Todo dia, as 3 a 5 notícias de inteligência artificial que realmente importam. Poucos minutos de leitura, em linguagem simples, e em cada notícia o que ela muda para você ou para a sua empresa. Continua gratuito.</p>
+      <p style="${P} margin-top: 12px;">Como passou bastante tempo, não queremos encher sua caixa de entrada sem perguntar. <strong>Você quer continuar recebendo?</strong></p>
+      <p style="margin: 24px 0 0 0;">${button("Sim, quero continuar", params.confirmUrl)}</p>
+      <p style="${P} font-size: 15px; margin-top: 16px;"><a href="${escapeHtml(params.unsubscribeUrl)}" style="${A}">Não, obrigado</a></p>
+      <p style="${P} font-size: 15px; color: ${MUTED}; margin-top: 24px;">Se você não responder, não enviaremos mais nada.</p>`,
+    footer: `Você recebe este email porque se inscreveu em ianews.cc. <a href="${escapeHtml(params.unsubscribeUrl)}" style="color: ${MUTED}; text-decoration: underline;">Cancelar inscrição</a>`,
   });
 }

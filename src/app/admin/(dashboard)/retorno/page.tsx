@@ -111,7 +111,7 @@ export default function RetornoPage() {
 
       <div className="rounded-2xl overflow-hidden" style={card}>
         <p className="px-6 py-3 text-sm" style={{ color: muted }}>Pré-visualização</p>
-        <iframe src="/api/admin/return?preview=1" title="Pré-visualização do email de retorno" className="w-full" style={{ height: 760, border: 0, background: "#0f0f0a" }} />
+        <iframe src="/api/admin/return?preview=1" title="Pré-visualização do email de retorno" className="w-full" style={{ height: 760, border: 0, background: "#ffffff" }} />
       </div>
     </div>
   );

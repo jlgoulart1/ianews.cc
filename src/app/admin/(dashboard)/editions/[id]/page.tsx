@@ -679,7 +679,7 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
             src={`/api/admin/editions/${id}/preview`}
             title="Pré-visualização do email"
             className="w-full"
-            style={{ height: 900, border: 0, background: "#0f0f0a" }}
+            style={{ height: 900, border: 0, background: "#ffffff" }}
           />
         </div>
 
