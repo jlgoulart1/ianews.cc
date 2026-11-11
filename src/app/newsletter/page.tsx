@@ -6,7 +6,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Assinar Newsletter - IA News",
   description:
-    "Receba as principais notícias de inteligência artificial diretamente no seu email toda semana.",
+    "Receba as principais notícias de inteligência artificial no seu email todos os dias, em linguagem simples.",
 };
 
 export default function NewsletterPage() {
@@ -34,8 +34,8 @@ export default function NewsletterPage() {
               ASSINE A NEWSLETTER
             </h1>
             <p className="mt-4 text-lg animate-in delay-1 text-amber-200/60">
-              Receba um resumo semanal com as principais notícias de IA diretamente
-              no seu email. Sem spam, apenas conteúdo relevante.
+              Receba um resumo diário com as notícias de IA que realmente importam,
+              em linguagem simples. Sem spam, apenas conteúdo relevante.
             </p>
           </div>
 
@@ -63,7 +63,7 @@ export default function NewsletterPage() {
                     d="M5 13l4 4L19 7"
                   />
                 </svg>
-                <span>Top 10 notícias da semana, curadas para você</span>
+                <span>As notícias mais importantes do dia, em poucos minutos</span>
               </div>
               <div className="flex items-start gap-3">
                 <svg
@@ -79,7 +79,7 @@ export default function NewsletterPage() {
                     d="M5 13l4 4L19 7"
                   />
                 </svg>
-                <span>Enviada todo domingo às 10h</span>
+                <span>Enviada toda manhã, grátis</span>
               </div>
               <div className="flex items-start gap-3">
                 <svg
@@ -101,7 +101,7 @@ export default function NewsletterPage() {
           </div>
 
           <p className="mt-6 text-center text-xs animate-in delay-3 text-amber-200/40">
-            Ao se inscrever, você concorda em receber emails semanais.
+            Ao se inscrever, você concorda em receber emails diários.
             <br />
             Respeitamos sua privacidade e não compartilhamos seus dados.
           </p>

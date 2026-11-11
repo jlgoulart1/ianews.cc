@@ -18,13 +18,13 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "IA News",
   description:
-    "Tudo sobre IA em um email por semana.",
+    "O que importa em inteligência artificial, em um email por dia. Grátis e em linguagem simples.",
   keywords: ["IA", "AI", "inteligência artificial", "notícias", "tecnologia", "newsletter"],
   authors: [{ name: "IA News" }],
   openGraph: {
     title: "IA News",
     description:
-      "Tudo sobre IA em um email por semana.",
+      "O que importa em inteligência artificial, em um email por dia. Grátis e em linguagem simples.",
     type: "website",
     locale: "pt_BR",
   },

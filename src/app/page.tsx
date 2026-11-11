@@ -16,12 +16,16 @@ export default function Home() {
           </h1>
 
           <p className="mt-4 text-xl sm:text-2xl animate-in delay-1 text-amber-200/60">
-            em <span className="font-semibold text-amber-400">UM EMAIL</span> por semana.
+            em <span className="font-semibold text-amber-400">UM EMAIL</span> por dia.
           </p>
 
         <div className="mt-10 animate-in delay-2">
           <NewsletterForm />
         </div>
+
+        <p className="mt-4 text-sm animate-in delay-2 text-amber-200/50">
+          Para quem não tem tempo de ler tudo, mas quer se manter atualizado. Grátis.
+        </p>
 
         <Link
           href="/arquivo"
