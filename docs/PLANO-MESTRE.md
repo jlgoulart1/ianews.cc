@@ -4,6 +4,8 @@ Atualizado em 11/11/2026. Este é o documento vivo do projeto: marque `[x]` ao c
 
 **Objetivo:** newsletter diária e gratuita com as 3 a 5 notícias de IA mais importantes do dia, em linguagem simples, para quem não tem tempo de acompanhar tudo.
 
+**Como implementar cada item:** `docs/PLANO-IMPLEMENTACAO.md` (ordem de execução, banco, arquivos, testes e dependências).
+
 **Como trabalhamos:** desenvolvimento na branch `retomada`, em commits pequenos. `main` é produção (deploy automático na Vercel). Nada vai para `main` sem a Fase 0 concluída.
 
 ## Fase 0 — Colocar no ar o que já está pronto

@@ -4,7 +4,7 @@ Newsletter **diária** e **gratuita**, em português, sobre inteligência artifi
 
 Site: https://www.ianews.cc (deploy na Vercel, branch `main`).
 
-**Plano do projeto e o que fazer a seguir: `docs/PLANO-MESTRE.md`.** Ao concluir um item, marque-o lá. O trabalho da retomada acontece na branch `retomada`; `main` é produção e só recebe merge feito pelo João.
+**Plano do projeto e o que fazer a seguir: `docs/PLANO-MESTRE.md`.** O detalhe de como implementar cada pacote está em `docs/PLANO-IMPLEMENTACAO.md`. Ao concluir um item, marque-o no plano mestre. O trabalho da retomada acontece na branch `retomada`; `main` é produção e só recebe merge feito pelo João.
 
 ## Linha editorial (vale para qualquer texto gerado)
 
@@ -78,6 +78,7 @@ tests/                     testes (Vitest)
 src/rascunhos/             rascunhos de curadoria e de edições (markdown)
 prisma/                    schema e migrations
 docs/PLANO-MESTRE.md       plano vivo do projeto, por fases
+docs/PLANO-IMPLEMENTACAO.md como implementar cada item do plano: ordem, banco, arquivos, testes
 docs/scraper-diario.md     projeto da coleta automática diária e conta de infraestrutura
 .claude/commands/curadoria.md  fluxo de curadoria diária
 ```
