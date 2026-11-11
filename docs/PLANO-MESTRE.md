@@ -39,7 +39,8 @@ Detalhes em `docs/scraper-diario.md`.
 - [x] 2.1 Coleta: fontes configuradas, itens brutos deduplicados no banco, tela "Radar" no painel com atalho para cadastrar a notícia (11/11)
 - [ ] 🧑 2.1 Ativar a coleta agendada: criar o segredo `DATABASE_URL` no repositório do GitHub (Settings, Secrets, Actions)
 - [x] 2.2 Agrupamento por história e pontuação de importância (Claude Haiku 5.5), "Top do dia" com reservas no Radar. Testado com modelo simulado (11/11)
-- [ ] 🧑 2.2 Criar o segredo `ANTHROPIC_API_KEY` no GitHub e validar uma triagem real: `npm run rank`, conferir se as 5 sugeridas fazem sentido e ajustar o prompt em `src/pipeline/triage.ts` se preciso
+- [x] 2.2 Triagem validada com o modelo real: 190 itens viraram 73 histórias em cerca de um minuto, por menos de 1 centavo de dólar (11/11)
+- [ ] 🧑 2.2 Criar o segredo `ANTHROPIC_API_KEY` no GitHub para a triagem agendada
 - [ ] 2.3 Redação e verificação contra as fontes (Claude Opus 5.5), rascunho automático da edição às 5h45 e aviso ao editor
 - [ ] 2.4 Botão "Aprovar e agendar para hoje" e avisos da verificação no painel
 - [ ] 🧑 Decidir o texto do rodapé quando a redação automática entrar
@@ -78,4 +79,4 @@ Detalhes em `docs/scraper-diario.md`.
 
 ## Registro
 
-- **11/11/2026** Diagnóstico completo. Fluxo de edição e envio reescrito e testado localmente. Projeto do scraper e conta de infra. Fundação técnica, coleta (2.1) e triagem (2.2) implementadas na branch `retomada`. A triagem ainda não rodou com o modelo real, por falta de chave da API no ambiente de desenvolvimento.
+- **11/11/2026** Diagnóstico completo. Fluxo de edição e envio reescrito e testado localmente. Projeto do scraper e conta de infra. Fundação técnica, coleta (2.1) e triagem (2.2) implementadas na branch `retomada`. A triagem foi validada com o modelo real.

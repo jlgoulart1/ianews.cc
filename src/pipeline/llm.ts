@@ -32,16 +32,19 @@ let client: Anthropic | null = null;
  * Única porta de saída para a API da Anthropic.
  * Resposta sempre em JSON validado pelo esquema; erros transitórios são repetidos pelo SDK.
  */
-export const callJson: CallJson = async ({ model, system, user, schema, maxTokens = 16000 }) => {
+export const callJson: CallJson = async <T>({ model, system, user, schema, maxTokens = 32000 }: JsonCall<T>) => {
   client ??= new Anthropic({ maxRetries: 3 });
 
-  const response = await client.messages.parse({
-    model,
-    max_tokens: maxTokens,
-    system,
-    messages: [{ role: "user", content: user }],
-    output_config: { format: zodOutputFormat(schema) },
-  });
+  // Streaming: o SDK recusa respostas longas sem ele, e a triagem de um dia inteiro é longa
+  const response = await client.messages
+    .stream({
+      model,
+      max_tokens: maxTokens,
+      system,
+      messages: [{ role: "user", content: user }],
+      output_config: { format: zodOutputFormat(schema) },
+    })
+    .finalMessage();
 
   if (response.stop_reason === "refusal") {
     throw new Error(`O modelo recusou a requisição (${response.stop_details?.category ?? "sem categoria"})`);
@@ -49,7 +52,12 @@ export const callJson: CallJson = async ({ model, system, user, schema, maxToken
   if (response.stop_reason === "max_tokens") {
     throw new Error("Resposta cortada pelo limite de tokens");
   }
-  if (!response.parsed_output) {
+
+  const text = response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+  let data: T;
+  try {
+    data = schema.parse(JSON.parse(text));
+  } catch {
     throw new Error("Resposta fora do formato esperado");
   }
 
@@ -61,7 +69,7 @@ export const callJson: CallJson = async ({ model, system, user, schema, maxToken
   const outputTokens = response.usage.output_tokens;
 
   return {
-    data: response.parsed_output,
+    data,
     usage: {
       inputTokens,
       outputTokens,

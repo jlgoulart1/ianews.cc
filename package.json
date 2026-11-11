@@ -9,8 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "collect": "tsx src/scripts/collect.ts",
-    "rank": "tsx src/scripts/rank.ts"
+    "collect": "tsx --env-file-if-exists=.env src/scripts/collect.ts",
+    "rank": "tsx --env-file-if-exists=.env src/scripts/rank.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
