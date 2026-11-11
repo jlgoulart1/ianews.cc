@@ -58,6 +58,20 @@ export default function NewsPage() {
     load();
   }, [load]);
 
+  // Vindo do Radar: preenche o formulário com os dados do item coletado
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.get("originalUrl")) return;
+    setForm((f) => ({
+      ...f,
+      title: params.get("title") ?? "",
+      originalUrl: params.get("originalUrl") ?? "",
+      source: params.get("source") ?? "",
+      publishedAt: params.get("publishedAt") ?? f.publishedAt,
+    }));
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
+
   const set = (key: keyof ReturnType<typeof emptyForm>) => (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => setForm((f) => ({ ...f, [key]: e.target.value }));

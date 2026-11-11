@@ -5,9 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 
 const menuItems = [
   { href: "/admin", label: "Dashboard", icon: "📊" },
+  { href: "/admin/radar", label: "Radar", icon: "📡" },
+  { href: "/admin/news", label: "Notícias", icon: "📰" },
   { href: "/admin/editions", label: "Edições", icon: "📧" },
   { href: "/admin/subscribers", label: "Subscribers", icon: "👥" },
-  { href: "/admin/news", label: "Notícias", icon: "📰" },
 ];
 
 export function AdminSidebar() {
@@ -47,7 +48,8 @@ export function AdminSidebar() {
 
       <nav className="flex-1 space-y-2">
         {menuItems.map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+          const isActive =
+            pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href + "/"));
           return (
             <Link
               key={item.href}
