@@ -2,14 +2,16 @@ name: Coleta de notícias
 
 on:
   schedule:
-    # 00h, 06h, 12h e 18h de Brasília (UTC-3)
-    - cron: "0 3,9,15,21 * * *"
+    # 00h, 05h, 12h e 18h de Brasília (UTC-3). A das 05h prepara o Top do dia.
+    - cron: "0 3,8,15,21 * * *"
   workflow_dispatch:
 
 jobs:
   coletar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,3 +23,10 @@ jobs:
       - run: npm run collect
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # Triagem e Top do dia. Só roda se o segredo ANTHROPIC_API_KEY existir.
+      - name: Triagem
+        if: env.ANTHROPIC_API_KEY != ''
+        run: npm run rank
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

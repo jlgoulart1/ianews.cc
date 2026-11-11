@@ -15,6 +15,7 @@ O código do novo fluxo de edição e envio está pronto e testado localmente. F
 - [ ] 🧑 Aplicar as migrations no banco de produção. Se o banco nunca usou `migrate`: `npx prisma migrate resolve --applied 20251227012747_init`, o mesmo para `20251228183651_add_admin_and_sections`, e então `npx prisma migrate deploy`. As migrations novas são idempotentes.
 - [ ] 🧑 Configurar `CRON_SECRET` na Vercel (qualquer valor aleatório longo). Conferir `UNSUBSCRIBE_SECRET`, `RESEND_API_KEY` e `NEXT_PUBLIC_SITE_URL`.
 - [ ] 🧑 Conferir SPF, DKIM e DMARC do domínio no painel do Resend.
+- [x] Branch `retomada` enviada ao GitHub, com integração contínua rodando (11/11)
 - [ ] 🧑 Revisar a branch `retomada`, fazer o merge em `main` e conferir o deploy.
 - [ ] 🧑 Criar uma edição de teste no painel, usar "Enviar teste para mim" e validar o link de cancelamento.
 
@@ -37,7 +38,8 @@ Detalhes em `docs/scraper-diario.md`.
 
 - [x] 2.1 Coleta: fontes configuradas, itens brutos deduplicados no banco, tela "Radar" no painel com atalho para cadastrar a notícia (11/11)
 - [ ] 🧑 2.1 Ativar a coleta agendada: criar o segredo `DATABASE_URL` no repositório do GitHub (Settings, Secrets, Actions)
-- [ ] 2.2 Agrupamento por história e pontuação de importância (Claude Haiku 5.5), "Top do dia" com reservas
+- [x] 2.2 Agrupamento por história e pontuação de importância (Claude Haiku 5.5), "Top do dia" com reservas no Radar. Testado com modelo simulado (11/11)
+- [ ] 🧑 2.2 Criar o segredo `ANTHROPIC_API_KEY` no GitHub e validar uma triagem real: `npm run rank`, conferir se as 5 sugeridas fazem sentido e ajustar o prompt em `src/pipeline/triage.ts` se preciso
 - [ ] 2.3 Redação e verificação contra as fontes (Claude Opus 5.5), rascunho automático da edição às 5h45 e aviso ao editor
 - [ ] 2.4 Botão "Aprovar e agendar para hoje" e avisos da verificação no painel
 - [ ] 🧑 Decidir o texto do rodapé quando a redação automática entrar
@@ -76,4 +78,4 @@ Detalhes em `docs/scraper-diario.md`.
 
 ## Registro
 
-- **11/11/2026** Diagnóstico completo. Fluxo de edição e envio reescrito e testado localmente. Projeto do scraper e conta de infra. Fundação técnica e coleta (2.1) implementadas na branch `retomada`.
+- **11/11/2026** Diagnóstico completo. Fluxo de edição e envio reescrito e testado localmente. Projeto do scraper e conta de infra. Fundação técnica, coleta (2.1) e triagem (2.2) implementadas na branch `retomada`. A triagem ainda não rodou com o modelo real, por falta de chave da API no ambiente de desenvolvimento.

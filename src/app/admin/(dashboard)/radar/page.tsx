@@ -2,6 +2,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { sanitizeUrl } from "@/lib/validation";
 import { amberButton, card, faint, muted, text } from "@/components/admin/styles";
+import { MIN_RELEVANCE } from "@/pipeline/select";
+import { outletName } from "@/pipeline/score";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +30,17 @@ export default async function RadarPage() {
   ]);
   const usedUrls = new Set(used.map((n) => n.originalUrl));
 
+  // Top do dia: histórias da triagem mais recente
+  const latest = await prisma.story.findFirst({ orderBy: { day: "desc" }, select: { day: true } });
+  const stories = latest
+    ? await prisma.story.findMany({
+        where: { day: latest.day, relevance: { gte: MIN_RELEVANCE } },
+        orderBy: [{ status: "desc" }, { score: "desc" }],
+        take: 15,
+        include: { items: { orderBy: { publishedAt: "desc" } } },
+      })
+    : [];
+
   return (
     <div className="space-y-8 max-w-4xl">
       <div>
@@ -38,6 +51,96 @@ export default async function RadarPage() {
           {items.length} itens sobre IA coletados nas últimas 48 horas. Escolha o que vira notícia.
         </p>
       </div>
+
+      {stories.length > 0 && latest && (
+        <section className="p-6 rounded-2xl" style={{ ...card, border: "1px solid rgba(255, 176, 0, 0.4)" }}>
+          <h2 className="text-lg font-semibold" style={{ color: text }}>
+            Top do dia
+          </h2>
+          <p className="text-sm mb-4" style={{ color: faint }}>
+            Triagem de{" "}
+            {new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" }).format(latest.day)}
+            . As marcadas como sugeridas são a proposta de edição; as demais são reservas.
+          </p>
+          <div className="space-y-4">
+            {stories.map((story) => {
+              // Para o cadastro, prefere um item brasileiro e que não venha do agregador
+              const best =
+                story.items.find((i) => i.language === "pt" && !i.sourceName.includes("(via ")) ??
+                story.items.find((i) => i.language === "pt") ??
+                story.items[0];
+              if (!best) return null;
+              const isUsed = story.items.some((i) => usedUrls.has(i.url));
+              const query = new URLSearchParams({
+                title: story.headline,
+                originalUrl: best.url,
+                source: best.sourceName.replace(/ \(via .*\)$/, ""),
+                publishedAt: best.publishedAt.toISOString().slice(0, 10),
+              });
+              const outlets = [...new Set(story.items.map((i) => outletName(i.sourceName)))];
+              return (
+                <div
+                  key={story.id}
+                  className="flex items-start gap-3 pb-4"
+                  style={{ borderBottom: "1px solid rgba(255, 176, 0, 0.1)", opacity: isUsed ? 0.5 : 1 }}
+                >
+                  <span
+                    className="shrink-0 w-12 text-center text-sm font-bold py-1 rounded-lg"
+                    style={{ background: "rgba(255, 176, 0, 0.15)", color: "#ffb000" }}
+                    title="Pontuação de 0 a 100"
+                  >
+                    {Math.round(story.score)}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs" style={{ color: faint }}>
+                      {story.status === "selected" && (
+                        <span className="font-semibold" style={{ color: "#22c55e" }}>
+                          Sugerida ·{" "}
+                        </span>
+                      )}
+                      {story.category} · relevância {story.relevance}/10 · {story.sourceCount}{" "}
+                      {story.sourceCount === 1 ? "fonte" : "fontes"}
+                    </p>
+                    <p className="font-medium" style={{ color: text }}>
+                      {story.headline}
+                    </p>
+                    <p className="mt-1 text-xs" style={{ color: muted }}>
+                      {story.items.slice(0, 6).map((i, index) => (
+                        <span key={i.id}>
+                          {index > 0 && " · "}
+                          <a
+                            href={sanitizeUrl(i.url)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:underline"
+                            title={i.title}
+                          >
+                            {i.sourceName.replace(/ \(via .*\)$/, "")}
+                          </a>
+                        </span>
+                      ))}
+                      {outlets.length > 6 && ` · +${outlets.length - 6}`}
+                    </p>
+                  </div>
+                  {isUsed ? (
+                    <span className="shrink-0 text-xs py-2" style={{ color: "#22c55e" }}>
+                      Já cadastrada
+                    </span>
+                  ) : (
+                    <Link
+                      href={`/admin/news?${query.toString()}`}
+                      className="shrink-0 px-4 py-2 rounded-xl text-sm"
+                      style={amberButton}
+                    >
+                      Usar →
+                    </Link>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {items.length === 0 && (
         <div className="p-8 rounded-2xl text-center" style={card}>

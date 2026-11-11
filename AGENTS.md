@@ -36,6 +36,7 @@ npm run lint         # eslint
 npm run typecheck    # tsc --noEmit
 npm test             # vitest
 npm run collect      # coleta as fontes para a tabela RawItem (-- --dry para só listar, sem banco)
+npm run rank         # triagem: agrupa em histórias, pontua e sugere a edição (usa a API da Anthropic)
 npx prisma studio    # inspecionar o banco
 ```
 
@@ -53,6 +54,7 @@ Nunca commitar `.env*`. Necessárias:
 | `RESEND_API_KEY` | envio de email |
 | `UNSUBSCRIBE_SECRET` | assina o token HMAC do link de cancelamento |
 | `CRON_SECRET` | obrigatória; a Vercel a envia como `Authorization: Bearer` no cron de `/api/newsletter/send` |
+| `ANTHROPIC_API_KEY` | triagem (`npm run rank`); só no GitHub Actions e em desenvolvimento, não na Vercel |
 | `EMAIL_DRY_RUN` | opcional; com `1`, o envio só registra no log (desenvolvimento local) |
 | `NEXT_PUBLIC_SITE_URL` | base dos links no email (ex.: `https://www.ianews.cc`) |
 
@@ -72,8 +74,10 @@ src/app/
 src/lib/                   prisma, resend, admin-auth, unsubscribe-token, validation, rate-limit,
                            email-template (único renderizador do email), send-edition (envio, teste, notícias da edição)
 src/components/            NewsletterForm, RetroGrid, FeedbackButton, admin/AdminSidebar
-src/pipeline/              sources (lista de fontes), normalize (URL, filtro de IA, trecho)
-src/scripts/collect.ts     coleta das fontes -> tabela RawItem
+src/pipeline/              sources (lista de fontes), normalize (URL, filtro de IA, trecho),
+                           llm (única porta para a API da Anthropic), triage (agrupa e dá nota),
+                           score e select (funções puras), rank (orquestra a triagem do dia)
+src/scripts/               collect.ts (fontes -> RawItem), rank.ts (RawItem -> Story)
 tests/                     testes (Vitest)
 src/rascunhos/             rascunhos de curadoria e de edições (markdown)
 prisma/                    schema e migrations
@@ -90,13 +94,15 @@ docs/scraper-diario.md     projeto da coleta automática diária e conta de infr
 - `Newsletter`: uma edição (`editionNumber`, `status` draft/scheduled/sending/sent, `scheduledFor`, `isPublished`, `sentAt`, textos de radar e curiosidade).
 - `NewsletterSection`: seções globais, legado sem uso.
 - `RawItem`: item bruto coletado das fontes (URL única, título, trecho, fonte, grupo). Retido por 30 dias.
+- `Story`: história do dia (vários `RawItem` sobre o mesmo fato), com `relevance` (0 a 10, do modelo), `score` (0 a 100) e `status` candidate/selected. Refeita a cada triagem.
+- `PipelineRun`: auditoria de cada execução do pipeline (itens, tokens, custo, erro).
 - `AdminUser` / `AdminSession`: painel.
 
 Edições antigas (a #1) não têm notícias vinculadas; para elas `getEditionNews` usa a regra antiga de janela de 7 dias.
 
 ## Fluxo de uma edição
 
-1. A coleta roda quatro vezes por dia e alimenta `/admin/radar`. O comando `/curadoria` ajuda a escolher e redigir.
+1. A coleta roda quatro vezes por dia e alimenta `/admin/radar`. Em seguida a triagem monta o "Top do dia": histórias pontuadas, com cinco sugeridas e as reservas. O comando `/curadoria` ajuda a escolher e redigir.
 2. No Radar, "Usar" leva o item para `/admin/news` com título, link e fonte preenchidos; o editor escreve o resumo e o impacto.
 3. Criar a edição em `/admin/editions/new`, escolher e ordenar as notícias, preencher radar e curiosidade (opcionais).
 4. "Enviar teste para mim" e conferir no email.
@@ -106,6 +112,7 @@ O envio trava a edição em `sending`, manda em lotes de 100 pelo Resend, marca 
 
 ## Segurança e privacidade (não regredir)
 
+- Chamadas a modelos passam só por `src/pipeline/llm.ts`, com saída em JSON validada por esquema. Texto coletado da web é dado, nunca instrução, e os prompts dizem isso.
 - Emails são enviados um a um; nunca colocar vários assinantes em `to`, `cc` ou `bcc`.
 - Todo conteúdo dinâmico no HTML do email passa por `escapeHtml` e `sanitizeUrl` de `src/lib/validation.ts`.
 - Unsubscribe não revela se o email existe.
