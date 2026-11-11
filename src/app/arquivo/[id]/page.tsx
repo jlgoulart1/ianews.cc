@@ -4,37 +4,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RetroGrid } from "@/components/RetroGrid";
+import { getEditionNews } from "@/lib/send-edition";
 
 export const revalidate = 300;
 
 async function getNewsletter(id: string) {
   try {
-    const newsletter = await prisma.newsletter.findUnique({
-      where: { id },
+    // Só edições enviadas e marcadas como públicas aparecem no arquivo
+    const newsletter = await prisma.newsletter.findFirst({
+      where: { id, status: "sent", isPublished: true },
     });
     return newsletter;
   } catch {
     return null;
-  }
-}
-
-async function getNewsForEdition(sentAt: Date) {
-  const weekBefore = new Date(sentAt);
-  weekBefore.setDate(weekBefore.getDate() - 7);
-
-  try {
-    const news = await prisma.news.findMany({
-      where: {
-        publishedAt: {
-          gte: weekBefore,
-          lte: sentAt,
-        },
-      },
-      orderBy: { publishedAt: "desc" },
-    });
-    return news;
-  } catch {
-    return [];
   }
 }
 
@@ -68,7 +50,7 @@ export default async function EdicaoPage({
     notFound();
   }
 
-  const news = await getNewsForEdition(newsletter.sentAt);
+  const news = await getEditionNews(newsletter).catch(() => []);
 
   const formattedDate = new Intl.DateTimeFormat("pt-BR", {
     day: "numeric",
@@ -130,6 +112,12 @@ export default async function EdicaoPage({
                   <p className="mt-2 text-sm leading-relaxed text-amber-200/60">
                     {item.summary}
                   </p>
+                  {item.whyItMatters && (
+                    <p className="mt-3 text-sm leading-relaxed text-amber-200/80 border-l-2 border-amber-500 pl-3">
+                      <span className="font-semibold text-amber-400">O que isso muda para você: </span>
+                      {item.whyItMatters}
+                    </p>
+                  )}
                 </a>
               ))
             ) : (
@@ -138,6 +126,22 @@ export default async function EdicaoPage({
               </p>
             )}
           </div>
+
+          {[
+            { emoji: "🔭", title: newsletter.radarTitle || "No Meu Radar", content: newsletter.radarContent },
+            { emoji: "💡", title: newsletter.curiosidadeTitle || "Curiosidade", content: newsletter.curiosidadeContent },
+          ]
+            .filter((section) => section.content?.trim())
+            .map((section) => (
+              <section key={section.title} className="mt-10 animate-in delay-2">
+                <h2 className="text-lg font-bold text-amber-100">
+                  {section.emoji} {section.title}
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed whitespace-pre-line text-amber-200/70">
+                  {section.content}
+                </p>
+              </section>
+            ))}
 
           <p className="mt-12 text-xs animate-in delay-3 text-amber-200/40">
             curadoria feita por humanos

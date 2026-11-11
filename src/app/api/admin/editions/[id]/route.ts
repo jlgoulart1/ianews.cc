@@ -1,7 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { isAuthenticated } from "@/lib/admin-auth";
+import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { getEditionNews } from "@/lib/send-edition";
 
 export async function GET(
   request: Request,
@@ -27,20 +29,19 @@ export async function GET(
       );
     }
 
-    // Buscar notícias que serão/foram incluídas na edição
-    const referenceDate = edition.sentAt || new Date();
-    const oneWeekAgo = new Date(referenceDate);
-    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+    // Notícias da edição (ordem do editor) e notícias ainda sem edição
+    const [news, available] = await Promise.all([
+      getEditionNews(edition),
+      edition.status === "sent"
+        ? Promise.resolve([])
+        : prisma.news.findMany({
+            where: { newsletterId: null },
+            orderBy: { createdAt: "desc" },
+            take: 50,
+          }),
+    ]);
 
-    const news = await prisma.news.findMany({
-      where: {
-        publishedAt: { gte: oneWeekAgo, lte: referenceDate },
-      },
-      orderBy: { publishedAt: "desc" },
-      take: 10,
-    });
-
-    return NextResponse.json({ edition, news });
+    return NextResponse.json({ edition, news, available });
   } catch (error) {
     console.error("Erro ao buscar edição:", error);
     return NextResponse.json(
@@ -62,28 +63,84 @@ export async function PUT(
 
   try {
     const { id } = await params;
-    const body = await request.json();
-    const {
-      subject,
-      status,
-      isPublished,
-      radarTitle,
-      radarContent,
-      curiosidadeTitle,
-      curiosidadeContent,
-    } = body;
+    const body = await request.json().catch(() => ({}));
 
-    const edition = await prisma.newsletter.update({
+    const current = await prisma.newsletter.findUnique({
       where: { id },
-      data: {
-        subject,
-        status,
-        isPublished,
-        radarTitle,
-        radarContent,
-        curiosidadeTitle,
-        curiosidadeContent,
-      },
+      select: { status: true },
+    });
+    if (!current) {
+      return NextResponse.json({ error: "Edição não encontrada" }, { status: 404 });
+    }
+    if (current.status === "sending") {
+      return NextResponse.json({ error: "Edição em envio" }, { status: 409 });
+    }
+
+    // Edição enviada: só a visibilidade no arquivo pode mudar
+    if (current.status === "sent") {
+      const edition = await prisma.newsletter.update({
+        where: { id },
+        data: { isPublished: Boolean(body.isPublished) },
+      });
+      revalidatePath("/arquivo");
+      return NextResponse.json({ edition });
+    }
+
+    const data: Prisma.NewsletterUpdateInput = {};
+    for (const field of [
+      "subject",
+      "radarTitle",
+      "radarContent",
+      "curiosidadeTitle",
+      "curiosidadeContent",
+    ] as const) {
+      if (typeof body[field] === "string") data[field] = body[field];
+    }
+    if (data.subject !== undefined && !String(data.subject).trim()) {
+      return NextResponse.json({ error: "O assunto não pode ficar vazio" }, { status: 400 });
+    }
+
+    // Agendamento: "scheduled" exige data; "draft" cancela o agendamento
+    if (body.status === "scheduled") {
+      const scheduledFor = new Date(String(body.scheduledFor));
+      if (!body.scheduledFor || Number.isNaN(scheduledFor.getTime())) {
+        return NextResponse.json({ error: "Informe a data do agendamento" }, { status: 400 });
+      }
+      data.status = "scheduled";
+      data.scheduledFor = scheduledFor;
+    } else if (body.status === "draft") {
+      data.status = "draft";
+      data.scheduledFor = null;
+    }
+
+    const newsIds: string[] | null = Array.isArray(body.newsIds)
+      ? body.newsIds.filter((v: unknown): v is string => typeof v === "string")
+      : null;
+
+    const edition = await prisma.$transaction(async (tx) => {
+      if (newsIds) {
+        // Só aceita notícias livres ou já desta edição
+        const allowed = await tx.news.findMany({
+          where: { id: { in: newsIds }, OR: [{ newsletterId: null }, { newsletterId: id }] },
+          select: { id: true },
+        });
+        const allowedIds = new Set(allowed.map((n) => n.id));
+        const ordered = newsIds.filter((newsId) => allowedIds.has(newsId));
+
+        await tx.news.updateMany({
+          where: { newsletterId: id, id: { notIn: ordered } },
+          data: { newsletterId: null, position: 0 },
+        });
+        for (const [position, newsId] of ordered.entries()) {
+          await tx.news.update({
+            where: { id: newsId },
+            data: { newsletterId: id, position },
+          });
+        }
+        data.newsCount = ordered.length;
+      }
+
+      return tx.newsletter.update({ where: { id }, data });
     });
 
     // Revalidar página de arquivo quando visibilidade mudar
@@ -118,7 +175,7 @@ export async function DELETE(
       select: { status: true },
     });
 
-    if (edition?.status === "sent") {
+    if (edition?.status === "sent" || edition?.status === "sending") {
       return NextResponse.json(
         { error: "Não é possível deletar uma edição já enviada" },
         { status: 400 }
