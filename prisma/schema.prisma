@@ -19,8 +19,17 @@ model News {
   createdAt   DateTime @default(now())
   featured    Boolean  @default(false)
 
+  // "O que isso muda para você" (opcional, linguagem simples)
+  whyItMatters String?  @db.Text
+
+  // Edição em que a notícia entra (relação explícita) e ordem dentro dela
+  newsletterId String?
+  position     Int      @default(0)
+  newsletter   Newsletter? @relation(fields: [newsletterId], references: [id], onDelete: SetNull)
+
   @@index([publishedAt])
   @@index([source])
+  @@index([newsletterId, position])
 }
 
 model Subscriber {
@@ -37,7 +46,7 @@ model Newsletter {
   id            String    @id @default(cuid())
   editionNumber Int?      @unique
   subject       String
-  status        String    @default("sent") // draft, scheduled, sent
+  status        String    @default("sent") // draft, scheduled, sending, sent
   isPublished   Boolean   @default(false)
   sentAt        DateTime? @default(now())
   scheduledFor  DateTime?
@@ -49,10 +58,12 @@ model Newsletter {
   curiosidadeTitle   String?
   curiosidadeContent String?   @db.Text
 
+  news          News[]
+
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @default(now()) @updatedAt
 
-  @@index([status])
+  @@index([status, scheduledFor])
   @@index([isPublished])
 }
 
