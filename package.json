@@ -10,12 +10,15 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "collect": "tsx --env-file-if-exists=.env src/scripts/collect.ts",
-    "rank": "tsx --env-file-if-exists=.env src/scripts/rank.ts"
+    "rank": "tsx --env-file-if-exists=.env src/scripts/rank.ts",
+    "draft": "tsx --env-file-if-exists=.env src/scripts/draft.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
+    "@mozilla/readability": "^0.6.0",
     "@prisma/client": "^5.22.0",
     "bcrypt": "^6.0.0",
+    "linkedom": "^0.18.15",
     "next": "16.1.1",
     "prisma": "^5.22.0",
     "react": "19.2.3",

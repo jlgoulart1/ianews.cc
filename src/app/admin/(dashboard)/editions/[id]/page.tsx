@@ -21,6 +21,8 @@ interface Edition {
   editionNumber: number;
   subject: string;
   status: string;
+  generated: boolean;
+  intro: string | null;
   isPublished: boolean;
   sentAt: string | null;
   scheduledFor: string | null;
@@ -36,6 +38,9 @@ interface News {
   summary: string;
   source: string;
   originalUrl: string;
+  whyItMatters: string | null;
+  reviewNotes: string | null;
+  publishedAt: string;
 }
 
 const formatDateTime = (value: string) =>
@@ -65,6 +70,9 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const [subject, setSubject] = useState("");
+  const [intro, setIntro] = useState("");
+  const [editing, setEditing] = useState<News | null>(null);
+  const [previewKey, setPreviewKey] = useState(0);
   const [isPublished, setIsPublished] = useState(false);
   const [radarTitle, setRadarTitle] = useState("");
   const [radarContent, setRadarContent] = useState("");
@@ -86,6 +94,8 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
       setSelected(data.news || []);
       setAvailable(data.available || []);
       setSubject(e.subject);
+      setIntro(e.intro || "");
+      setPreviewKey((k) => k + 1);
       setIsPublished(e.isPublished);
       setRadarTitle(e.radarTitle || "No Meu Radar");
       setRadarContent(e.radarContent || "");
@@ -110,6 +120,7 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         subject,
+        intro,
         isPublished,
         radarTitle,
         radarContent,
@@ -218,6 +229,26 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
     router.push("/admin/editions");
   };
 
+  // Corrige o texto de uma notícia sem sair da edição
+  const saveNews = () =>
+    run("news", async () => {
+      if (!editing) return;
+      const res = await fetch(`/api/admin/news/${editing.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editing),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMessage({ type: "error", text: data.error || "Erro ao salvar notícia" });
+        return;
+      }
+      setSelected((list) => list.map((n) => (n.id === editing.id ? { ...editing, reviewNotes: null } : n)));
+      setEditing(null);
+      setPreviewKey((k) => k + 1);
+      setMessage({ type: "success", text: "Notícia corrigida." });
+    });
+
   const addNews = (item: News) => {
     setSelected((list) => [...list, item]);
     setAvailable((list) => list.filter((n) => n.id !== item.id));
@@ -296,6 +327,11 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
         <div>
           <h1 className="text-2xl font-bold" style={{ color: text }}>
             Edição #{edition.editionNumber}
+            {edition.generated && (
+              <span className="ml-3 text-xs font-normal px-2 py-1 rounded-full align-middle" style={{ background: "rgba(59, 130, 246, 0.15)", color: "#3b82f6" }}>
+                rascunho automático
+              </span>
+            )}
           </h1>
           <p style={{ color: isSent ? "#22c55e" : isScheduled ? "#3b82f6" : muted }}>{statusLabel}</p>
         </div>
@@ -323,6 +359,21 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
             onChange={(e) => setSubject(e.target.value)}
             disabled={locked}
             className={inputClass}
+            style={field}
+          />
+        </div>
+
+        <div className="p-6 rounded-2xl" style={card}>
+          <label className="block text-sm font-medium mb-2" style={{ color: text }}>
+            Abertura
+          </label>
+          <textarea
+            value={intro}
+            onChange={(e) => setIntro(e.target.value)}
+            disabled={locked}
+            rows={3}
+            placeholder="Uma ou duas frases que resumem o dia. Em branco, entra o texto padrão."
+            className={`${inputClass} resize-none`}
             style={field}
           />
         </div>
@@ -364,12 +415,95 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
                     >
                       {item.title}
                     </a>
-                    <p className="mt-1 text-sm line-clamp-2" style={{ color: muted }}>
-                      {item.summary}
-                    </p>
+                    {editing?.id === item.id ? (
+                      <div className="mt-3 space-y-2">
+                        <input
+                          value={editing.title}
+                          onChange={(e) => setEditing({ ...editing, title: e.target.value })}
+                          className="w-full px-3 py-2 rounded-lg outline-none text-sm"
+                          style={field}
+                          aria-label="Título"
+                        />
+                        <textarea
+                          value={editing.summary}
+                          onChange={(e) => setEditing({ ...editing, summary: e.target.value })}
+                          rows={4}
+                          className="w-full px-3 py-2 rounded-lg outline-none text-sm resize-none"
+                          style={field}
+                          aria-label="Resumo"
+                        />
+                        <textarea
+                          value={editing.whyItMatters ?? ""}
+                          onChange={(e) => setEditing({ ...editing, whyItMatters: e.target.value })}
+                          rows={2}
+                          placeholder="O que isso muda para você"
+                          className="w-full px-3 py-2 rounded-lg outline-none text-sm resize-none"
+                          style={field}
+                          aria-label="O que isso muda para você"
+                        />
+                        <div className="grid grid-cols-3 gap-2">
+                          <input
+                            value={editing.source}
+                            onChange={(e) => setEditing({ ...editing, source: e.target.value })}
+                            className="px-3 py-2 rounded-lg outline-none text-sm"
+                            style={field}
+                            aria-label="Fonte"
+                          />
+                          <input
+                            value={editing.originalUrl}
+                            onChange={(e) => setEditing({ ...editing, originalUrl: e.target.value })}
+                            className="col-span-2 px-3 py-2 rounded-lg outline-none text-sm"
+                            style={field}
+                            aria-label="Link"
+                          />
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={saveNews}
+                            disabled={busy !== null}
+                            className="px-4 py-2 rounded-lg text-sm disabled:opacity-50"
+                            style={amberButton}
+                          >
+                            {busy === "news" ? "Salvando..." : "Salvar correção"}
+                          </button>
+                          <button
+                            onClick={() => setEditing(null)}
+                            className="px-4 py-2 rounded-lg text-sm"
+                            style={neutralButton}
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <p className="mt-1 text-sm" style={{ color: muted }}>
+                          {item.summary}
+                        </p>
+                        {item.whyItMatters && (
+                          <p className="mt-1 text-sm" style={{ color: muted }}>
+                            <span style={{ color: "#ffb000" }}>O que isso muda: </span>
+                            {item.whyItMatters}
+                          </p>
+                        )}
+                      </>
+                    )}
+                    {item.reviewNotes && (
+                      <p className="mt-2 text-sm p-3 rounded-lg whitespace-pre-line" style={messageBox("error")}>
+                        <strong>Conferir antes de enviar:</strong> {item.reviewNotes}
+                      </p>
+                    )}
                   </div>
                   {!locked && (
                     <div className="flex shrink-0 gap-1">
+                      <button
+                        onClick={() => setEditing(item)}
+                        aria-label="Corrigir texto"
+                        className="px-3 py-1 rounded-lg"
+                        style={amberButton}
+                      >
+                        ✎
+                      </button>
                       <button
                         onClick={() => move(index, -1)}
                         disabled={index === 0}
@@ -523,6 +657,31 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
             </p>
           </div>
         )}
+
+        {/* Pré-visualização: o HTML exato que vai para a caixa de entrada */}
+        <div className="rounded-2xl overflow-hidden" style={card}>
+          <div className="px-6 py-3 flex items-center justify-between">
+            <p className="text-sm" style={{ color: muted }}>
+              Pré-visualização do email (atualiza ao salvar)
+            </p>
+            <a
+              href={`/api/admin/editions/${id}/preview`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm hover:underline"
+              style={{ color: "#ffb000" }}
+            >
+              Abrir em nova aba →
+            </a>
+          </div>
+          <iframe
+            key={previewKey}
+            src={`/api/admin/editions/${id}/preview`}
+            title="Pré-visualização do email"
+            className="w-full"
+            style={{ height: 900, border: 0, background: "#0f0f0a" }}
+          />
+        </div>
 
         <div className="flex flex-wrap gap-4">
           <button

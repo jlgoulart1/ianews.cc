@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { rateLimit, getClientIP } from "@/lib/rate-limit";
 import { isValidEmail, normalizeEmail } from "@/lib/validation";
+import { sendConfirmEmail } from "@/lib/subscriber-email";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
@@ -28,11 +29,17 @@ export async function POST(request: Request) {
 
     const email = normalizeEmail(rawEmail);
 
-    await prisma.subscriber.upsert({
+    const subscriber = await prisma.subscriber.upsert({
       where: { email },
-      update: { active: true },
+      update: {},
       create: { email },
     });
+
+    // Quem já confirmou e está ativo não recebe outro email.
+    // A resposta é sempre a mesma, para não revelar quem já está inscrito.
+    if (!subscriber.active || !subscriber.confirmedAt) {
+      await sendConfirmEmail(email);
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

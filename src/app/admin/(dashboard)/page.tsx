@@ -10,9 +10,10 @@ async function getMetrics() {
   ] = await Promise.all([
     prisma.subscriber.count(),
     prisma.subscriber.count({ where: { active: true } }),
-    prisma.newsletter.count(),
+    prisma.newsletter.count({ where: { status: "sent" } }),
     prisma.news.count(),
     prisma.newsletter.findMany({
+      where: { status: "sent" },
       orderBy: { sentAt: "desc" },
       take: 5,
       select: {
@@ -83,8 +84,21 @@ function MetricCard({
   );
 }
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminDashboardPage() {
   const metrics = await getMetrics();
+  // Edição em andamento: o rascunho ou agendamento mais recente
+  const [current, confirmed, lastRuns] = await Promise.all([
+    prisma.newsletter.findFirst({
+      where: { status: { in: ["draft", "scheduled", "sending"] } },
+      orderBy: { createdAt: "desc" },
+      include: { news: { select: { reviewNotes: true } } },
+    }),
+    prisma.subscriber.count({ where: { active: true, confirmedAt: { not: null } } }),
+    prisma.pipelineRun.findMany({ orderBy: { startedAt: "desc" }, take: 3 }),
+  ]);
+  const flagged = current?.news.filter((n) => n.reviewNotes).length ?? 0;
 
   return (
     <div className="space-y-8">
@@ -97,16 +111,68 @@ export default async function AdminDashboardPage() {
         </p>
       </div>
 
+      <div
+        className="p-6 rounded-2xl"
+        style={{ background: "rgba(255, 176, 0, 0.08)", border: "1px solid rgba(255, 176, 0, 0.4)" }}
+      >
+        <h2 className="text-lg font-semibold" style={{ color: "#e8e0c8" }}>
+          Edição em andamento
+        </h2>
+        {current ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="font-medium" style={{ color: "#e8e0c8" }}>
+                #{current.editionNumber} · {current.subject}
+              </p>
+              <p className="text-sm mt-1" style={{ color: "rgba(232, 224, 200, 0.6)" }}>
+                {current.status === "scheduled" && current.scheduledFor
+                  ? `Agendada para ${new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(current.scheduledFor)}`
+                  : current.status === "sending"
+                    ? "Envio em andamento"
+                    : "Rascunho, aguardando sua revisão"}
+                {" · "}
+                {current.news.length} notícias
+                {flagged > 0 && <span style={{ color: "#ef4444" }}> · {flagged} com aviso para conferir</span>}
+                {" · "}
+                vai para {confirmed} {confirmed === 1 ? "assinante confirmado" : "assinantes confirmados"}
+              </p>
+            </div>
+            <a
+              href={`/admin/editions/${current.id}`}
+              className="px-6 py-3 rounded-xl font-medium"
+              style={{ background: "rgba(255, 176, 0, 0.2)", border: "1px solid rgba(255, 176, 0, 0.4)", color: "#ffb000" }}
+            >
+              Revisar e corrigir →
+            </a>
+          </div>
+        ) : (
+          <p className="mt-2 text-sm" style={{ color: "rgba(232, 224, 200, 0.6)" }}>
+            Nenhuma edição em rascunho. O rascunho automático é criado toda manhã, ou crie uma em Edições.
+          </p>
+        )}
+        {lastRuns.length > 0 && (
+          <p className="mt-4 text-xs" style={{ color: "rgba(232, 224, 200, 0.4)" }}>
+            Últimas execuções:{" "}
+            {lastRuns
+              .map(
+                (r) =>
+                  `${r.stage === "rank" ? "triagem" : r.stage === "draft" ? "rascunho" : r.stage} ${new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(r.startedAt)}${r.error ? " (falhou)" : ""}`
+              )
+              .join(" · ")}
+          </p>
+        )}
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
           icon="👥"
-          title="Subscribers Ativos"
+          title="Assinantes ativos"
           value={metrics.subscribers.active}
           subtitle={`${metrics.subscribers.inactive} inativos`}
         />
         <MetricCard
           icon="📧"
-          title="Newsletters Enviadas"
+          title="Edições enviadas"
           value={metrics.newsletters.total}
         />
         <MetricCard
@@ -116,7 +182,7 @@ export default async function AdminDashboardPage() {
         />
         <MetricCard
           icon="📊"
-          title="Total Subscribers"
+          title="Total de assinantes"
           value={metrics.subscribers.total}
         />
       </div>

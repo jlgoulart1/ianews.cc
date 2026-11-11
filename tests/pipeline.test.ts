@@ -3,6 +3,10 @@ import { countSources, scoreStory } from "@/pipeline/score";
 import { selectStories, type Candidate } from "@/pipeline/select";
 import { applyMerges, normalizeBatch, triage, type TriagedStory } from "@/pipeline/triage";
 import type { CallJson } from "@/pipeline/llm";
+import { extractArticle } from "@/pipeline/article";
+import { readingOrder } from "@/pipeline/draft";
+import { verifyStory, writeStory } from "@/pipeline/write";
+import type { RawItem } from "@prisma/client";
 
 const NOW = new Date("2026-11-11T12:00:00Z");
 const item = (sourceName: string, sourceGroup: string, hoursAgo = 1) => ({
@@ -137,5 +141,42 @@ describe("triagem", () => {
     expect(out.stories).toHaveLength(1);
     expect(out.usage.inputTokens).toBe(100);
     expect((await triage([], fake)).stories).toEqual([]);
+  });
+});
+
+describe("rascunho", () => {
+  it("extrai o texto principal e recusa página curta demais", () => {
+    const body = "<p>" + "Frase de conteúdo do artigo sobre inteligência artificial. ".repeat(20) + "</p>";
+    const html = `<html><head><title>T</title></head><body><nav>Menu Home Contato</nav><article><h1>Título</h1>${body}</article><footer>Rodapé</footer></body></html>`;
+    const text = extractArticle(html);
+    expect(text).toContain("Frase de conteúdo");
+    expect(text).not.toContain("Rodapé");
+    expect(extractArticle("<html><body><p>Assine para continuar lendo.</p></body></html>")).toBeNull();
+  });
+
+  it("lê primeiro fonte direta em português e deixa o agregador por último", () => {
+    const mk = (sourceName: string, language: string, sourceGroup: string) =>
+      ({ sourceName, language, sourceGroup, publishedAt: new Date() }) as RawItem;
+    const order = readingOrder([
+      mk("Exame (via Google Notícias)", "pt", "brasil"),
+      mk("TechCrunch", "en", "internacional"),
+      mk("Folha Tec", "pt", "brasil"),
+      mk("OpenAI", "en", "oficial"),
+    ]).map((i) => i.sourceName);
+    expect(order).toEqual(["Folha Tec", "OpenAI", "TechCrunch", "Exame (via Google Notícias)"]);
+  });
+
+  it("corrige índice de fonte inválido e devolve os problemas da verificação", async () => {
+    const sources = [{ name: "A", url: "https://a", text: "texto" }];
+    const usage = { inputTokens: 1, outputTokens: 1, costUsd: 0 };
+    const writer = (async () => ({
+      data: { title: " Título ", summary: "Resumo", whyItMatters: "Impacto", sourceIndex: 9 },
+      usage,
+    })) as unknown as CallJson;
+    const written = await writeStory(writer, "Assunto", sources);
+    expect(written.data).toMatchObject({ title: "Título", sourceIndex: 0 });
+
+    const checker = (async () => ({ data: { problems: [" O número não está na fonte. ", ""] }, usage })) as unknown as CallJson;
+    expect((await verifyStory(checker, written.data, sources)).problems).toEqual(["O número não está na fonte."]);
   });
 });

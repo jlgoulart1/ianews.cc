@@ -9,6 +9,8 @@ const PRICES: Record<string, [number, number]> = {
   "claude-opus-5-5": [4, 20],
 };
 
+const FALLBACK_MODELS = new Set(["claude-opus-5-5", "claude-sonnet-5-5"]);
+
 export interface LlmUsage {
   inputTokens: number;
   outputTokens: number;
@@ -21,6 +23,7 @@ export interface JsonCall<T> {
   user: string;
   schema: z.ZodType<T>;
   maxTokens?: number;
+  effort?: "low" | "medium" | "high";
 }
 
 /** Assinatura injetável: os testes passam uma função simulada no lugar da API. */
@@ -32,19 +35,26 @@ let client: Anthropic | null = null;
  * Única porta de saída para a API da Anthropic.
  * Resposta sempre em JSON validado pelo esquema; erros transitórios são repetidos pelo SDK.
  */
-export const callJson: CallJson = async <T>({ model, system, user, schema, maxTokens = 32000 }: JsonCall<T>) => {
+export const callJson: CallJson = async <T>({ model, system, user, schema, maxTokens = 32000, effort }: JsonCall<T>) => {
   client ??= new Anthropic({ maxRetries: 3 });
 
   // Streaming: o SDK recusa respostas longas sem ele, e a triagem de um dia inteiro é longa
-  const response = await client.messages
-    .stream({
-      model,
-      max_tokens: maxTokens,
-      system,
-      messages: [{ role: "user", content: user }],
-      output_config: { format: zodOutputFormat(schema) },
-    })
-    .finalMessage();
+  const request = {
+    model,
+    max_tokens: maxTokens,
+    system,
+    messages: [{ role: "user" as const, content: user }],
+    output_config: { format: zodOutputFormat(schema), ...(effort ? { effort } : {}) },
+  };
+
+  // Streaming: o SDK recusa respostas longas sem ele, e a triagem de um dia inteiro é longa.
+  // Nos modelos com classificadores de segurança mais amplos, uma recusa indevida
+  // é refeita automaticamente em um modelo alternativo (fallback do lado do servidor).
+  const response = FALLBACK_MODELS.has(model)
+    ? await client.beta.messages
+        .stream({ ...request, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })
+        .finalMessage()
+    : await client.messages.stream(request).finalMessage();
 
   if (response.stop_reason === "refusal") {
     throw new Error(`O modelo recusou a requisição (${response.stop_details?.category ?? "sem categoria"})`);
@@ -53,7 +63,10 @@ export const callJson: CallJson = async <T>({ model, system, user, schema, maxTo
     throw new Error("Resposta cortada pelo limite de tokens");
   }
 
-  const text = response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+  let text = "";
+  for (const block of response.content) {
+    if (block.type === "text") text += block.text;
+  }
   let data: T;
   try {
     data = schema.parse(JSON.parse(text));

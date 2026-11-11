@@ -3,7 +3,8 @@ name: Coleta de notícias
 on:
   schedule:
     # 00h, 05h, 12h e 18h de Brasília (UTC-3). A das 05h prepara o Top do dia.
-    - cron: "0 3,8,15,21 * * *"
+    - cron: "0 3,15,21 * * *"
+    - cron: "0 8 * * *"
   workflow_dispatch:
 
 jobs:
@@ -30,3 +31,13 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # Rascunho da edição do dia: só na execução das 05h de Brasília, ou em disparo manual
+      - name: Rascunho da edição
+        if: env.ANTHROPIC_API_KEY != '' && (github.event.schedule == '0 8 * * *' || github.event_name == 'workflow_dispatch')
+        run: npm run draft
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EDITOR_EMAIL: ${{ secrets.EDITOR_EMAIL }}
+          NEXT_PUBLIC_SITE_URL: https://www.ianews.cc

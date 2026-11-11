@@ -89,6 +89,7 @@ export async function PUT(
     const data: Prisma.NewsletterUpdateInput = {};
     for (const field of [
       "subject",
+      "intro",
       "radarTitle",
       "radarContent",
       "curiosidadeTitle",

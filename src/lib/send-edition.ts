@@ -70,7 +70,7 @@ function buildEmail(edition: Newsletter, news: News[], email: string) {
     from: FROM,
     to: email,
     subject: edition.subject,
-    html: renderEditionEmail({ edition, news, unsubscribeUrl: pageUrl.toString() }),
+    html: renderEditionEmail({ edition, news, unsubscribeUrl: pageUrl.toString(), siteUrl }),
     headers: {
       "List-Unsubscribe": `<${oneClickUrl.toString()}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
@@ -124,11 +124,12 @@ export async function sendEdition(id: string): Promise<SendEditionResult> {
   const news = await getEditionNews(edition);
   if (news.length === 0) throw new SendEditionError("A edição não tem notícias");
 
+  // Só recebe quem confirmou a inscrição (ou respondeu "sim" ao email de retorno)
   const subscribers = await prisma.subscriber.findMany({
-    where: { active: true },
+    where: { active: true, confirmedAt: { not: null } },
     select: { email: true },
   });
-  if (subscribers.length === 0) throw new SendEditionError("Nenhum assinante ativo");
+  if (subscribers.length === 0) throw new SendEditionError("Nenhum assinante confirmado");
 
   getSiteUrl(); // falha cedo se a configuração estiver incompleta
 

@@ -59,7 +59,10 @@ describe("sendEdition", () => {
     await expect(sendEdition("e1")).rejects.toThrow("não tem notícias");
     db.news.findMany.mockResolvedValue([newsItem]);
     db.subscriber.findMany.mockResolvedValue([]);
-    await expect(sendEdition("e1")).rejects.toThrow("Nenhum assinante");
+    await expect(sendEdition("e1")).rejects.toThrow("Nenhum assinante confirmado");
+    expect(db.subscriber.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { active: true, confirmedAt: { not: null } } })
+    );
   });
 
   it("não envia se outro processo pegou a trava", async () => {

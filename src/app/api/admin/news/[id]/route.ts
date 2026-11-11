@@ -40,7 +40,8 @@ export async function PUT(
       return NextResponse.json({ error: input }, { status: 400 });
     }
 
-    const news = await prisma.news.update({ where: { id }, data: input });
+    // Salvar pelo painel conta como revisão: os avisos da verificação automática saem
+    const news = await prisma.news.update({ where: { id }, data: { ...input, reviewNotes: null } });
     return NextResponse.json({ news });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

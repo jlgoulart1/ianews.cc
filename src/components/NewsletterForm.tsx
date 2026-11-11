@@ -22,7 +22,7 @@ export function NewsletterForm() {
 
       if (response.ok) {
         setStatus("success");
-        setMessage("Pronto! Você receberá nossa newsletter.");
+        setMessage("Quase lá! Enviamos um email para você confirmar a inscrição.");
         setEmail("");
       } else {
         setStatus("error");

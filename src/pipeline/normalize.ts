@@ -3,7 +3,9 @@ const TRACKING_PARAMS = /^(utm_|fbclid$|gclid$|mc_cid$|mc_eid$|ref$|ref_src$|igs
 /** Remove parâmetros de rastreio, fragmento e barra final para deduplicar URLs. */
 export function normalizeUrl(raw: string): string | null {
   try {
-    const url = new URL(raw.trim());
+    // Redirecionadores que carregam o destino depois de "*" (ex.: redir.folha.com.br/.../*https://...)
+    const target = /\/\*(https?:\/\/.+)$/.exec(raw.trim());
+    const url = new URL(target ? target[1] : raw.trim());
     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
     url.hash = "";
     for (const key of [...url.searchParams.keys()]) {

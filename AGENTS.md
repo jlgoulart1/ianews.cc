@@ -13,7 +13,9 @@ Site: https://www.ianews.cc (deploy na Vercel, branch `main`).
 - Preferir poucas pautas com contexto a muitas pautas resumidas.
 - Resumos 100% originais, nunca copiar frases da fonte. Sempre linkar a fonte original.
 - Priorizar impacto real em mercado, trabalho e sociedade; incluir regulação e notícias do Brasil.
-- Seções da edição: notícias, "No Meu Radar" (opinião ou observação do editor) e "Curiosidade" (um conceito de IA explicado de forma didática). A rodapé diz "curadoria feita por humanos": a curadoria é manual, o conteúdo não é gerado automaticamente.
+- Estrutura da edição: abertura (uma ou duas frases), 3 a 5 notícias, e as seções opcionais "No Meu Radar" (opinião do editor) e "Curiosidade" (um conceito explicado de forma didática).
+- O rascunho é escrito por IA e **sempre revisado por uma pessoa antes do envio**; o rodapé diz "selecionado e revisado por humanos, com ajuda de IA". Nenhum código deve agendar ou enviar uma edição sem ação do editor.
+- O leitor não é desenvolvedor: nada de preços de API, tokens ou benchmarks, a menos que sejam a notícia.
 
 ## Stack
 
@@ -37,6 +39,7 @@ npm run typecheck    # tsc --noEmit
 npm test             # vitest
 npm run collect      # coleta as fontes para a tabela RawItem (-- --dry para só listar, sem banco)
 npm run rank         # triagem: agrupa em histórias, pontua e sugere a edição (usa a API da Anthropic)
+npm run draft        # rascunho da edição do dia: lê as fontes, redige e verifica (usa a API da Anthropic)
 npx prisma studio    # inspecionar o banco
 ```
 
@@ -54,7 +57,8 @@ Nunca commitar `.env*`. Necessárias:
 | `RESEND_API_KEY` | envio de email |
 | `UNSUBSCRIBE_SECRET` | assina o token HMAC do link de cancelamento |
 | `CRON_SECRET` | obrigatória; a Vercel a envia como `Authorization: Bearer` no cron de `/api/newsletter/send` |
-| `ANTHROPIC_API_KEY` | triagem (`npm run rank`); só no GitHub Actions e em desenvolvimento, não na Vercel |
+| `ANTHROPIC_API_KEY` | triagem e rascunho (`npm run rank`, `npm run draft`); só no GitHub Actions e em desenvolvimento, não na Vercel |
+| `EDITOR_EMAIL` | opcional; quem recebe o aviso de rascunho pronto |
 | `EMAIL_DRY_RUN` | opcional; com `1`, o envio só registra no log (desenvolvimento local) |
 | `NEXT_PUBLIC_SITE_URL` | base dos links no email (ex.: `https://www.ianews.cc`) |
 
@@ -66,18 +70,23 @@ src/app/
   newsletter/              página de inscrição
   arquivo/, arquivo/[id]/  edições públicas (status "sent" e isPublished)
   unsubscribe/             cancelamento via token na URL
+  confirmar/               confirmação de inscrição (e resposta "sim" ao email de retorno)
   feedback/                formulário que envia email ao editor
   admin/(auth)/login       login do painel
-  admin/(dashboard)/       dashboard, radar (itens coletados), notícias, edições, assinantes (sessão em cookie httpOnly)
-  api/newsletter/          subscribe, unsubscribe, send (cron diário)
-  api/admin/               auth, editions, editions/[id]/send, editions/[id]/test, news, subscribers, metrics
+  admin/(dashboard)/       dashboard (edição em andamento), radar, notícias, edições (revisão e pré-visualização),
+                           assinantes, retorno (email de retorno à base antiga)
+  api/newsletter/          subscribe, confirm, unsubscribe, send (cron diário)
+  api/admin/               auth, editions, editions/[id]/send, editions/[id]/test, editions/[id]/preview, news, return, subscribers, metrics
 src/lib/                   prisma, resend, admin-auth, unsubscribe-token, validation, rate-limit,
-                           email-template (único renderizador do email), send-edition (envio, teste, notícias da edição)
+                           email-template (todos os emails: edição, confirmação, retorno), send-edition (envio, teste),
+                           subscriber-email (confirmação e campanha de retorno)
 src/components/            NewsletterForm, RetroGrid, FeedbackButton, admin/AdminSidebar
 src/pipeline/              sources (lista de fontes), normalize (URL, filtro de IA, trecho),
                            llm (única porta para a API da Anthropic), triage (agrupa e dá nota),
-                           score e select (funções puras), rank (orquestra a triagem do dia)
-src/scripts/               collect.ts (fontes -> RawItem), rank.ts (RawItem -> Story)
+                           score e select (funções puras), rank (orquestra a triagem do dia),
+                           article (extrai o texto da página), write (redação, verificação, abertura),
+                           draft (monta o rascunho da edição)
+src/scripts/               collect.ts (fontes -> RawItem), rank.ts (RawItem -> Story), draft.ts (Story -> edição em rascunho)
 tests/                     testes (Vitest)
 src/rascunhos/             rascunhos de curadoria e de edições (markdown)
 prisma/                    schema e migrations
@@ -90,7 +99,7 @@ docs/scraper-diario.md     projeto da coleta automática diária e conta de infr
 ## Modelo de dados (resumo)
 
 - `News`: notícia curada (título, resumo original, `whyItMatters`, fonte, URL única, `publishedAt`). Pertence a no máximo uma edição (`newsletterId`), na ordem `position`.
-- `Subscriber`: email único, `active`.
+- `Subscriber`: email único, `active`, `confirmedAt` (só confirmados recebem edições), `returnEmailSentAt`.
 - `Newsletter`: uma edição (`editionNumber`, `status` draft/scheduled/sending/sent, `scheduledFor`, `isPublished`, `sentAt`, textos de radar e curiosidade).
 - `NewsletterSection`: seções globais, legado sem uso.
 - `RawItem`: item bruto coletado das fontes (URL única, título, trecho, fonte, grupo). Retido por 30 dias.
@@ -102,6 +111,7 @@ Edições antigas (a #1) não têm notícias vinculadas; para elas `getEditionNe
 
 ## Fluxo de uma edição
 
+0. Toda manhã o pipeline cria sozinho a edição em rascunho (`generated`), com abertura, notícias escritas e avisos da verificação em `reviewNotes`. O editor abre pelo dashboard, corrige e agenda. Os passos abaixo são o caminho manual, que continua valendo.
 1. A coleta roda quatro vezes por dia e alimenta `/admin/radar`. Em seguida a triagem monta o "Top do dia": histórias pontuadas, com cinco sugeridas e as reservas. O comando `/curadoria` ajuda a escolher e redigir.
 2. No Radar, "Usar" leva o item para `/admin/news` com título, link e fonte preenchidos; o editor escreve o resumo e o impacto.
 3. Criar a edição em `/admin/editions/new`, escolher e ordenar as notícias, preencher radar e curiosidade (opcionais).
@@ -125,11 +135,12 @@ O envio trava a edição em `sending`, manda em lotes de 100 pelo Resend, marca 
 
 A lista completa, por fases e com o que depende do João, está em `docs/PLANO-MESTRE.md`. Armadilhas que valem lembrar aqui:
 
-- Produção ainda roda o código antigo até o merge da branch `retomada`, e o banco de produção provavelmente foi criado com `prisma db push` (ver Fase 0 do plano antes de qualquer `migrate deploy`).
+- Produção ainda roda o código antigo até o merge da branch `retomada`. Por decisão do João, nada vai ao ar antes de ele aprovar o modelo e o painel e de enviar o email de retorno (ver o topo do plano mestre). Não aplicar migrations em produção sem pedido explícito.
+- No `.env` local, o banco de produção fica em `PROD_DATABASE_URL` de propósito, para nenhum comando atingi-lo por acidente.
+- Assinantes anteriores a 11/11/2026 têm `confirmedAt` nulo e só voltam a receber se responderem "sim" ao email de retorno.
 - A senha do admin é um hash hardcoded em `src/lib/admin-auth.ts`.
 - O limite de requisições em `src/lib/rate-limit.ts` é em memória e não funciona em serverless.
 - O modelo `NewsletterSection` é legado sem uso; a tabela foi mantida para não apagar dados de produção.
-- O rodapé "curadoria feita por humanos" precisa mudar quando a redação automática (fase 2.3) entrar.
 
 ## Convenções
 

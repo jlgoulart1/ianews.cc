@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { signUnsubscribeToken, verifyUnsubscribeToken } from "@/lib/unsubscribe-token";
+import {
+  signConfirmToken,
+  signUnsubscribeToken,
+  verifyConfirmToken,
+  verifyUnsubscribeToken,
+} from "@/lib/unsubscribe-token";
 import { escapeHtml, isValidEmail, sanitizeUrl } from "@/lib/validation";
 import { parseNewsInput } from "@/lib/news-input";
-import { renderEditionEmail } from "@/lib/email-template";
+import { renderConfirmEmail, renderEditionEmail, renderReturnEmail } from "@/lib/email-template";
 import { cleanSnippet, isAboutAI, normalizeUrl } from "@/pipeline/normalize";
 
 describe("token de cancelamento", () => {
@@ -18,6 +23,30 @@ describe("token de cancelamento", () => {
     expect(verifyUnsubscribeToken(`${payload}.${signature}x`)).toBeNull();
     expect(verifyUnsubscribeToken("")).toBeNull();
     expect(verifyUnsubscribeToken("abc")).toBeNull();
+  });
+});
+
+describe("token de confirmação", () => {
+  it("assina e verifica", () => {
+    expect(verifyConfirmToken(signConfirmToken("A@b.com"))).toBe("a@b.com");
+  });
+
+  it("não aceita token de cancelamento, e vice-versa", () => {
+    expect(verifyConfirmToken(signUnsubscribeToken("a@b.com"))).toBeNull();
+    expect(verifyUnsubscribeToken(signConfirmToken("a@b.com"))).toBeNull();
+  });
+});
+
+describe("emails de confirmação e de retorno", () => {
+  const urls = { confirmUrl: "https://x/confirmar?token=a&b=1", unsubscribeUrl: "https://x/unsubscribe?token=c" };
+
+  it("trazem os dois caminhos: confirmar e cancelar", () => {
+    for (const html of [renderConfirmEmail(urls), renderReturnEmail(urls)]) {
+      expect(html).toContain("https://x/confirmar?token=a&amp;b=1");
+      expect(html).toContain("https://x/unsubscribe?token=c");
+    }
+    expect(renderReturnEmail(urls)).toContain("Sim, quero continuar");
+    expect(renderReturnEmail(urls)).toContain("Não, obrigado");
   });
 });
 
@@ -96,6 +125,9 @@ describe("normalização da coleta", () => {
   it("remove rastreio, fragmento e barra final", () => {
     expect(normalizeUrl("https://Site.com/a/?utm_source=x&id=3#topo")).toBe("https://site.com/a?id=3");
     expect(normalizeUrl("https://site.com/")).toBe("https://site.com/");
+    expect(normalizeUrl("https://redir.folha.com.br/redir/online/tec/rss091/*https://www1.folha.uol.com.br/tec/a.shtml")).toBe(
+      "https://www1.folha.uol.com.br/tec/a.shtml"
+    );
     expect(normalizeUrl("ftp://site.com")).toBeNull();
     expect(normalizeUrl("nada")).toBeNull();
   });

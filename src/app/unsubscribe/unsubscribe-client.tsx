@@ -136,7 +136,7 @@ export function UnsubscribeClient({ token }: UnsubscribeClientProps) {
             </Link>
 
             <p className="mt-8 text-xs animate-in delay-3 text-amber-200/40">
-              curadoria feita por humanos
+              selecionado e revisado por humanos
             </p>
           </>
         )}

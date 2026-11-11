@@ -8,7 +8,8 @@ const menuItems = [
   { href: "/admin/radar", label: "Radar", icon: "📡" },
   { href: "/admin/news", label: "Notícias", icon: "📰" },
   { href: "/admin/editions", label: "Edições", icon: "📧" },
-  { href: "/admin/subscribers", label: "Subscribers", icon: "👥" },
+  { href: "/admin/subscribers", label: "Assinantes", icon: "👥" },
+  { href: "/admin/retorno", label: "Email de retorno", icon: "👋" },
 ];
 
 export function AdminSidebar() {

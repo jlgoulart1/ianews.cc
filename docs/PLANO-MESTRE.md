@@ -8,11 +8,19 @@ Atualizado em 11/11/2026. Este é o documento vivo do projeto: marque `[x]` ao c
 
 **Como trabalhamos:** desenvolvimento na branch `retomada`, em commits pequenos. `main` é produção (deploy automático na Vercel). Nada vai para `main` sem a Fase 0 concluída.
 
+## Decisão de 11/11: nada vai ao ar antes de três coisas
+
+1. O modelo do email e o painel de revisão aprovados pelo João.
+2. O email de retorno enviado à base antiga, perguntando se quer continuar recebendo.
+3. Só então a primeira edição diária. Só recebe quem respondeu "sim" ou confirmou a inscrição.
+
+Ordem para ir ao ar: aprovar modelo e painel na branch, Fase 0 (migrations e merge), enviar teste do email de retorno para si, disparar o email de retorno em `/admin/retorno`, esperar as respostas, agendar a primeira edição.
+
 ## Fase 0 — Colocar no ar o que já está pronto
 
 O código do novo fluxo de edição e envio está pronto e testado localmente. Falta produção.
 
-- [ ] 🧑 Aplicar as migrations no banco de produção. Se o banco nunca usou `migrate`: `npx prisma migrate resolve --applied 20251227012747_init`, o mesmo para `20251228183651_add_admin_and_sections`, e então `npx prisma migrate deploy`. As migrations novas são idempotentes.
+- [ ] 🧑 Aplicar as migrations no banco de produção: `npx prisma migrate deploy`, com a conexão direta da Neon (sem `-pooler`). Conferido em 11/11: o banco já está sob controle de migrations, com as duas antigas registradas; faltam as quatro novas, que só adicionam tabelas e colunas. Fazer uma branch do banco na Neon antes.
 - [ ] 🧑 Configurar `CRON_SECRET` na Vercel (qualquer valor aleatório longo). Conferir `UNSUBSCRIBE_SECRET`, `RESEND_API_KEY` e `NEXT_PUBLIC_SITE_URL`.
 - [ ] 🧑 Conferir SPF, DKIM e DMARC do domínio no painel do Resend.
 - [x] Branch `retomada` enviada ao GitHub, com integração contínua rodando (11/11)
@@ -41,13 +49,18 @@ Detalhes em `docs/scraper-diario.md`.
 - [x] 2.2 Agrupamento por história e pontuação de importância (Claude Haiku 5.5), "Top do dia" com reservas no Radar. Testado com modelo simulado (11/11)
 - [x] 2.2 Triagem validada com o modelo real: 190 itens viraram 73 histórias em cerca de um minuto, por menos de 1 centavo de dólar (11/11)
 - [ ] 🧑 2.2 Criar o segredo `ANTHROPIC_API_KEY` no GitHub para a triagem agendada
-- [ ] 2.3 Redação e verificação contra as fontes (Claude Opus 5.5), rascunho automático da edição às 5h45 e aviso ao editor
-- [ ] 2.4 Botão "Aprovar e agendar para hoje" e avisos da verificação no painel
-- [ ] 🧑 Decidir o texto do rodapé quando a redação automática entrar
+- [x] 2.3 Redação e verificação contra as fontes (Claude Opus 5.5), rascunho automático da edição e aviso ao editor. Validado com o modelo real: 5 notícias em cerca de 1 minuto, por US$ 0,28 (11/11)
+- [ ] 🧑 2.3 Segredos opcionais no GitHub para o aviso por email: `RESEND_API_KEY` e `EDITOR_EMAIL`
+- [ ] 2.3 Ler artigos que só chegam pelo Google Notícias (hoje viram notícia escrita só pela manchete, com aviso)
+- [x] 2.4 Painel de revisão: edição em andamento no dashboard, abertura, correção de cada notícia no lugar, avisos da verificação e pré-visualização do email (11/11)
+- [ ] 2.4 Botão "Aprovar e agendar para hoje" e troca por reservas na tela da edição
+- [x] Rodapé trocado para "selecionado e revisado por humanos, com ajuda de IA" (11/11). 🧑 pode ajustar o texto em `src/lib/email-template.ts`
 
 ## Fase 3 — Entregabilidade e medição
 
-- [ ] Confirmação de inscrição por email e email de boas-vindas, com pergunta opcional de cargo e setor
+- [x] Confirmação de inscrição por email; só confirmados recebem edições (11/11)
+- [x] Email de retorno para a base antiga, com tela em `/admin/retorno`: teste, disparo único e contagem de respostas (11/11)
+- [ ] Email de boas-vindas e pergunta opcional de cargo e setor
 - [ ] Webhooks do Resend: entregas, aberturas, cliques, devoluções e denúncias por assinante; desativação automática
 - [ ] Registro de envio por assinante, para retomar envio interrompido sem duplicar
 - [ ] Limpeza de inativos com email de reconfirmação
@@ -79,4 +92,5 @@ Detalhes em `docs/scraper-diario.md`.
 
 ## Registro
 
+- **11/11/2026 (noite)** Modelo final do email, painel de revisão, rascunho automático, confirmação de inscrição e email de retorno implementados e testados localmente com envio simulado. Nada aplicado em produção, por decisão do João.
 - **11/11/2026** Diagnóstico completo. Fluxo de edição e envio reescrito e testado localmente. Projeto do scraper e conta de infra. Fundação técnica, coleta (2.1) e triagem (2.2) implementadas na branch `retomada`. A triagem foi validada com o modelo real.

@@ -22,6 +22,10 @@ model News {
   // "O que isso muda para você" (opcional, linguagem simples)
   whyItMatters String?  @db.Text
 
+  // Preenchidos pelo rascunho automático: história de origem e avisos da verificação
+  storyId      String?
+  reviewNotes  String?  @db.Text
+
   // Edição em que a notícia entra (relação explícita) e ordem dentro dela
   newsletterId String?
   position     Int      @default(0)
@@ -39,7 +43,12 @@ model Subscriber {
   subscribedAt DateTime @default(now())
   active       Boolean  @default(true)
 
-  @@index([active])
+  // Só recebe edições quem confirmou (clique no email de confirmação ou de retorno)
+  confirmedAt     DateTime?
+  // Quando recebeu o email "quer continuar recebendo?"
+  returnEmailSentAt DateTime?
+
+  @@index([active, confirmedAt])
 }
 
 model Newsletter {
@@ -51,6 +60,10 @@ model Newsletter {
   sentAt        DateTime? @default(now())
   scheduledFor  DateTime?
   newsCount     Int       @default(0)
+
+  // Parágrafo de abertura e marca de rascunho gerado automaticamente
+  intro         String?   @db.Text
+  generated     Boolean   @default(false)
 
   // Conteúdo das seções (por edição)
   radarTitle         String?
