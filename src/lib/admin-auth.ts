@@ -8,7 +8,10 @@ const SESSION_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 // Hash da senha do admin (gerado com bcrypt cost 12)
 const ADMIN_USERNAME = "admin";
+// ADMIN_PASSWORD_HASH (bcrypt) no ambiente tem prioridade; o valor fixo abaixo é legado
+// e deve sair do código assim que a variável estiver configurada em produção.
 const ADMIN_PASSWORD_HASH =
+  process.env.ADMIN_PASSWORD_HASH ||
   "$2b$12$HU9cCvXQ4PbGVZHJS5cq/u69mNQT2tnUDtoPqYW5ptLvG5w6jRvEq";
 
 export async function verifyCredentials(
