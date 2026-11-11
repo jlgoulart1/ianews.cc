@@ -1,0 +1,23 @@
+name: Coleta de notícias
+
+on:
+  schedule:
+    # 00h, 06h, 12h e 18h de Brasília (UTC-3)
+    - cron: "0 3,9,15,21 * * *"
+  workflow_dispatch:
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run collect
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

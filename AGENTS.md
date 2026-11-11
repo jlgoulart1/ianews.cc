@@ -4,6 +4,8 @@ Newsletter **diária** e **gratuita**, em português, sobre inteligência artifi
 
 Site: https://www.ianews.cc (deploy na Vercel, branch `main`).
 
+**Plano do projeto e o que fazer a seguir: `docs/PLANO-MESTRE.md`.** Ao concluir um item, marque-o lá. O trabalho da retomada acontece na branch `retomada`; `main` é produção e só recebe merge feito pelo João.
+
 ## Linha editorial (vale para qualquer texto gerado)
 
 - Linguagem simples. Toda sigla ou termo técnico é explicado na primeira vez (ex.: "RLHF" nunca aparece sem explicação).
@@ -22,7 +24,8 @@ Site: https://www.ianews.cc (deploy na Vercel, branch `main`).
 | Banco | PostgreSQL via Prisma 5 (`prisma/schema.prisma`) |
 | Email | Resend, remetente `IA News <newsletter@ianews.cc>` |
 | Deploy | Vercel, cron em `vercel.json` |
-| Curadoria | `rss-parser` em `src/scripts/fetch-news.ts` + comando `/curadoria` |
+| Coleta | `rss-parser` em `src/scripts/collect.ts`, agendada no GitHub Actions; tela Radar no painel |
+| Testes e CI | Vitest em `tests/`; GitHub Actions em `.github/workflows/` |
 
 ## Comandos
 
@@ -30,12 +33,15 @@ Site: https://www.ianews.cc (deploy na Vercel, branch `main`).
 npm run dev          # servidor local em http://localhost:3000
 npm run build        # prisma generate && next build
 npm run lint         # eslint
-npx tsc --noEmit     # typecheck
-npx tsx src/scripts/fetch-news.ts   # gera src/rascunhos/curadoria-YYYY-MM-DD.md a partir dos feeds RSS
+npm run typecheck    # tsc --noEmit
+npm test             # vitest
+npm run collect      # coleta as fontes para a tabela RawItem (-- --dry para só listar, sem banco)
 npx prisma studio    # inspecionar o banco
 ```
 
-Antes de dar uma tarefa por concluída: `npx tsc --noEmit` e `npm run lint` devem passar.
+Antes de dar uma tarefa por concluída: `npm run typecheck`, `npm run lint` e `npm test` devem passar. Lógica nova em `src/lib` ou `src/pipeline` vem com teste.
+
+Para testar com banco: Postgres em Docker (ver `README.md`), `EMAIL_DRY_RUN=1`. A senha do admin não está disponível; insira uma linha em `AdminSession` e use o cookie `admin_session`.
 
 ## Variáveis de ambiente
 
@@ -60,16 +66,18 @@ src/app/
   unsubscribe/             cancelamento via token na URL
   feedback/                formulário que envia email ao editor
   admin/(auth)/login       login do painel
-  admin/(dashboard)/       dashboard, edições, assinantes, notícias (sessão em cookie httpOnly)
+  admin/(dashboard)/       dashboard, radar (itens coletados), notícias, edições, assinantes (sessão em cookie httpOnly)
   api/newsletter/          subscribe, unsubscribe, send (cron diário)
-  api/admin/               auth, editions, editions/[id]/send, editions/[id]/test, news, subscribers, metrics, sections
+  api/admin/               auth, editions, editions/[id]/send, editions/[id]/test, news, subscribers, metrics
 src/lib/                   prisma, resend, admin-auth, unsubscribe-token, validation, rate-limit,
                            email-template (único renderizador do email), send-edition (envio, teste, notícias da edição)
 src/components/            NewsletterForm, RetroGrid, FeedbackButton, admin/AdminSidebar
-src/scripts/fetch-news.ts  coleta RSS -> markdown
+src/pipeline/              sources (lista de fontes), normalize (URL, filtro de IA, trecho)
+src/scripts/collect.ts     coleta das fontes -> tabela RawItem
+tests/                     testes (Vitest)
 src/rascunhos/             rascunhos de curadoria e de edições (markdown)
-emails/WeeklyDigest.tsx    template react-email (atualmente NÃO usado pelo envio)
 prisma/                    schema e migrations
+docs/PLANO-MESTRE.md       plano vivo do projeto, por fases
 docs/scraper-diario.md     projeto da coleta automática diária e conta de infraestrutura
 .claude/commands/curadoria.md  fluxo de curadoria diária
 ```
@@ -80,14 +88,15 @@ docs/scraper-diario.md     projeto da coleta automática diária e conta de infr
 - `Subscriber`: email único, `active`.
 - `Newsletter`: uma edição (`editionNumber`, `status` draft/scheduled/sending/sent, `scheduledFor`, `isPublished`, `sentAt`, textos de radar e curiosidade).
 - `NewsletterSection`: seções globais, legado sem uso.
+- `RawItem`: item bruto coletado das fontes (URL única, título, trecho, fonte, grupo). Retido por 30 dias.
 - `AdminUser` / `AdminSession`: painel.
 
 Edições antigas (a #1) não têm notícias vinculadas; para elas `getEditionNews` usa a regra antiga de janela de 7 dias.
 
 ## Fluxo de uma edição
 
-1. Curadoria: `npx tsx src/scripts/fetch-news.ts` + `/curadoria` (manual, hoje) ou a coleta automática descrita em `docs/scraper-diario.md` (futuro).
-2. Cadastrar as notícias em `/admin/news`.
+1. A coleta roda quatro vezes por dia e alimenta `/admin/radar`. O comando `/curadoria` ajuda a escolher e redigir.
+2. No Radar, "Usar" leva o item para `/admin/news` com título, link e fonte preenchidos; o editor escreve o resumo e o impacto.
 3. Criar a edição em `/admin/editions/new`, escolher e ordenar as notícias, preencher radar e curiosidade (opcionais).
 4. "Enviar teste para mim" e conferir no email.
 5. "Agendar envio" (o cron diário das 10h UTC, 7h de Brasília, envia a edição agendada mais antiga cujo horário já passou) ou "Enviar agora".
@@ -104,21 +113,15 @@ O envio trava a edição em `sending`, manda em lotes de 100 pelo Resend, marca 
 - Notícias e conteúdo de edição enviada não podem ser alterados.
 - Cabeçalhos de segurança estão em `next.config.ts`.
 
-## Pendências conhecidas (nov/2026)
+## Pendências
 
-Resolvido em 11/11/2026: unsubscribe no Next 16, cron (aceitava só POST e nunca rodou), cadastro de notícias, relação explícita edição-notícia, migration de alinhamento, template de email único, envio em lotes com `List-Unsubscribe`.
+A lista completa, por fases e com o que depende do João, está em `docs/PLANO-MESTRE.md`. Armadilhas que valem lembrar aqui:
 
-Em aberto, em ordem de prioridade:
-
-1. **Aplicar a migration em produção.** `20261111120000_edicoes_e_relacao_noticias` é idempotente. Se o banco de produção nunca usou `migrate` (foi criado com `db push`), marque as duas primeiras como aplicadas com `prisma migrate resolve --applied <nome>` e depois rode `prisma migrate deploy`.
-2. **Configurar `CRON_SECRET` na Vercel**, sem ela o cron devolve 401.
-3. **Coleta automática diária**: projeto em `docs/scraper-diario.md`, não implementado.
-4. **Senha do admin hardcoded** (hash bcrypt) em `src/lib/admin-auth.ts`. Mover para variável de ambiente.
-5. **Confirmação de inscrição por email e email de boas-vindas** não existem.
-6. **Sem registro de entrega por assinante.** Falha parcial de lote aparece só no log e na resposta do envio; reenviar a edição não é possível depois de `sent`.
-7. **Rate limit em memória** (`src/lib/rate-limit.ts`) não funciona em serverless.
-8. **Código morto**: `Header`, `Footer`, `NewsCard`, `ParticleNetwork`, `DataStream` (os dois últimos puxam `three`), `emails/WeeklyDigest.tsx`, tela e API de `sections`, modelo `NewsletterSection`, `prisma/dev.db` commitado.
-9. **Rodapé "curadoria feita por humanos"** precisa ser revisto quando a redação automática entrar.
+- Produção ainda roda o código antigo até o merge da branch `retomada`, e o banco de produção provavelmente foi criado com `prisma db push` (ver Fase 0 do plano antes de qualquer `migrate deploy`).
+- A senha do admin é um hash hardcoded em `src/lib/admin-auth.ts`.
+- O limite de requisições em `src/lib/rate-limit.ts` é em memória e não funciona em serverless.
+- O modelo `NewsletterSection` é legado sem uso; a tabela foi mantida para não apagar dados de produção.
+- O rodapé "curadoria feita por humanos" precisa mudar quando a redação automática (fase 2.3) entrar.
 
 ## Convenções
 

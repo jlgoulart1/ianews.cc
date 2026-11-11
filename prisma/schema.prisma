@@ -99,3 +99,19 @@ model NewsletterSection {
 
   @@index([type, active])
 }
+
+// Item bruto coletado das fontes (RSS). Matéria-prima da curadoria; apagado após 30 dias.
+model RawItem {
+  id          String   @id @default(cuid())
+  url         String   @unique
+  title       String
+  snippet     String?  @db.Text
+  sourceName  String
+  sourceGroup String   // oficial, brasil, regulacao, internacional
+  language    String   @default("pt")
+  publishedAt DateTime
+  fetchedAt   DateTime @default(now())
+
+  @@index([publishedAt])
+  @@index([fetchedAt])
+}
