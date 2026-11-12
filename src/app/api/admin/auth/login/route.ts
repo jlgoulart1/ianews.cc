@@ -27,7 +27,10 @@ export async function POST(request: Request) {
       windowMs: 60 * 1000,
     });
 
-    if (!limiter.success) {
+    // Teto global: trocar de IP não dá tentativas ilimitadas contra a senha
+    const globalLimiter = await rateLimit("admin:login:global", { limit: 30, windowMs: 15 * 60 * 1000 });
+
+    if (!limiter.success || !globalLimiter.success) {
       return NextResponse.json(
         {
           error: "Muitas tentativas de login. Tente novamente em 1 minuto.",

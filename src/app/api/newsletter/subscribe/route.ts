@@ -50,7 +50,10 @@ export async function POST(request: Request) {
     // Quem já confirmou e está ativo não recebe outro email.
     // A resposta é sempre a mesma, para não revelar quem já está inscrito.
     if (!subscriber.active || !subscriber.confirmedAt) {
-      await sendConfirmEmail(email);
+      // No máximo 3 emails de confirmação por endereço a cada 24 horas: sem isso,
+      // o formulário serviria para bombardear a caixa de terceiros usando o nosso domínio.
+      const perEmail = await rateLimit(`confirm-email:${email}`, { limit: 3, windowMs: 24 * 60 * 60 * 1000 });
+      if (perEmail.success) await sendConfirmEmail(email);
     }
 
     return NextResponse.json({ success: true });

@@ -7,12 +7,18 @@ on:
     - cron: "0 8 * * *"
   workflow_dispatch:
 
+# O job só lê o repositório
+permissions:
+  contents: read
+
 jobs:
   coletar:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # Só indica se a chave existe. A chave em si entra apenas nas etapas que a usam,
+      # nunca na instalação de dependências.
+      HAS_ANTHROPIC_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,14 +32,14 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # Triagem e Top do dia. Só roda se o segredo ANTHROPIC_API_KEY existir.
       - name: Triagem
-        if: env.ANTHROPIC_API_KEY != ''
+        if: env.HAS_ANTHROPIC_KEY == 'true'
         run: npm run rank
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       # Rascunho da edição do dia: só na execução das 05h de Brasília, ou em disparo manual
       - name: Rascunho da edição
-        if: env.ANTHROPIC_API_KEY != '' && (github.event.schedule == '0 8 * * *' || github.event_name == 'workflow_dispatch')
+        if: env.HAS_ANTHROPIC_KEY == 'true' && (github.event.schedule == '0 8 * * *' || github.event_name == 'workflow_dispatch')
         run: npm run draft
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

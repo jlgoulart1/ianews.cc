@@ -5,7 +5,7 @@ import { normalizeUrl } from "./normalize";
 import { addUsage, NO_USAGE, type CallJson } from "./llm";
 import { isAggregated, outletName } from "./score";
 import { MIN_RELEVANCE } from "./select";
-import { verifyStory, writeOpening, writeStory, type SourceText, type Written } from "./write";
+import { findLinks, verifyStory, writeOpening, writeStory, type SourceText, type Written } from "./write";
 
 const MAX_SOURCES = 3;
 const MAX_FETCH_ATTEMPTS = 5;
@@ -128,6 +128,9 @@ export async function draftDay(
       const notes = [
         ...(read ? [] : ["As páginas das fontes não puderam ser lidas; o texto foi escrito só com as manchetes."]),
         ...checked.problems,
+        ...findLinks(`${written.data.title} ${written.data.summary} ${written.data.whyItMatters}`).map(
+          (link) => `O texto contém o endereço "${link}". Confira se ele deve mesmo aparecer: pode ter vindo da página lida.`
+        ),
       ];
       all.push({ story, written: written.data, main, notes });
     }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getResend } from "@/lib/resend";
 import { isValidEmail, escapeHtml } from "@/lib/validation";
+import { rateLimit, getClientIP } from "@/lib/rate-limit";
 
 const FEEDBACK_EMAIL = "ianews.cc@gmail.com";
 const MAX_MESSAGE_LENGTH = 5000;
@@ -8,8 +9,20 @@ const MAX_NAME_LENGTH = 100;
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { name, email, message } = body;
+    // Sem limite, qualquer pessoa poderia lotar a caixa do editor e gastar a cota diária
+    // de envio, que é a mesma das edições. Limite por IP e teto global por hora.
+    const perIp = await rateLimit(`feedback:${getClientIP(request)}`, { limit: 3, windowMs: 10 * 60 * 1000 });
+    const global = perIp.success
+      ? await rateLimit("feedback:global", { limit: 30, windowMs: 60 * 60 * 1000 })
+      : perIp;
+    if (!perIp.success || !global.success) {
+      return NextResponse.json({ error: "Muitas mensagens. Tente novamente mais tarde." }, { status: 429 });
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const message = body.message;
+    const name = typeof body.name === "string" ? body.name : "";
+    const email = typeof body.email === "string" ? body.email : "";
 
     // Validar mensagem (obrigatória)
     if (!message || typeof message !== "string") {
@@ -35,7 +48,8 @@ export async function POST(request: Request) {
     }
 
     // Validar nome (opcional)
-    const trimmedName = name?.trim() || "Anônimo";
+    // Quebras de linha saem do nome: ele entra no assunto do email
+    const trimmedName = name.replace(/[\r\n]+/g, " ").trim() || "Anônimo";
     if (trimmedName.length > MAX_NAME_LENGTH) {
       return NextResponse.json(
         { error: `Nome muito longo (máximo ${MAX_NAME_LENGTH} caracteres)` },
@@ -44,7 +58,7 @@ export async function POST(request: Request) {
     }
 
     // Validar email (opcional, mas se fornecido deve ser válido)
-    const trimmedEmail = email?.trim() || "";
+    const trimmedEmail = email.trim();
     if (trimmedEmail && !isValidEmail(trimmedEmail)) {
       return NextResponse.json(
         { error: "Email inválido" },
