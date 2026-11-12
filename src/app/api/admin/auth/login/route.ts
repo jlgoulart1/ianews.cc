@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   try {
     // Rate limiting: 5 tentativas por minuto
     const ip = getClientIP(request);
-    const limiter = rateLimit(`admin:login:${ip}`, {
+    const limiter = await rateLimit(`admin:login:${ip}`, {
       limit: 5,
       windowMs: 60 * 1000,
     });

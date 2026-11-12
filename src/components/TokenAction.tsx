@@ -19,12 +19,15 @@ export function TokenAction({
   loading,
   success,
   error,
+  children,
 }: {
   token: string | null;
   endpoint: string;
   loading: Copy;
   success: Copy;
   error: Copy;
+  /** Conteúdo extra mostrado só depois do sucesso */
+  children?: React.ReactNode;
 }) {
   const [status, setStatus] = useState<"loading" | "success" | "error">(token ? "loading" : "error");
 
@@ -49,6 +52,7 @@ export function TokenAction({
     <div className="mt-16" role="status">
       <h1 className="text-[28px] font-bold leading-tight">{copy.title}</h1>
       <p className="mt-3">{copy.text}</p>
+      {status === "success" && children}
       {status !== "loading" && (
         <p className="mt-6 text-[15px]">
           <Link href="/" className="link">

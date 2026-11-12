@@ -1,11 +1,15 @@
 import type { PrismaClient, RawItem } from "@prisma/client";
 import type { FetchArticle } from "./article";
+import type { ResolveUrl } from "./google-news";
+import { normalizeUrl } from "./normalize";
 import { addUsage, NO_USAGE, type CallJson } from "./llm";
 import { isAggregated, outletName } from "./score";
+import { MIN_RELEVANCE } from "./select";
 import { verifyStory, writeOpening, writeStory, type SourceText, type Written } from "./write";
 
 const MAX_SOURCES = 3;
 const MAX_FETCH_ATTEMPTS = 5;
+const MAX_RESERVES = 3;
 
 /** Meia-noite de hoje em Brasília, como instante UTC e como data do campo `day`. */
 function brasiliaToday() {
@@ -20,20 +24,23 @@ export function readingOrder(items: RawItem[]): RawItem[] {
   return [...items].sort((a, b) => rank(a) - rank(b) || b.publishedAt.getTime() - a.publishedAt.getTime());
 }
 
-async function gatherSources(items: RawItem[], fetchArticle: FetchArticle) {
+async function gatherSources(items: RawItem[], fetchArticle: FetchArticle, resolveUrl: ResolveUrl) {
   const sources: (SourceText & { item: RawItem })[] = [];
   const seenOutlets = new Set<string>();
   let attempts = 0;
 
+  // readingOrder já põe as fontes diretas antes das que só vieram pelo agregador
   for (const item of readingOrder(items)) {
     if (sources.length === MAX_SOURCES || attempts === MAX_FETCH_ATTEMPTS) break;
-    // Os links do agregador são redirecionamentos que não dão acesso ao texto
-    if (isAggregated(item.sourceName) || seenOutlets.has(outletName(item.sourceName))) continue;
+    if (seenOutlets.has(outletName(item.sourceName))) continue;
     attempts++;
-    const text = await fetchArticle(item.url);
+    // Link do agregador: primeiro descobre o endereço do veículo
+    const url = isAggregated(item.sourceName) ? await resolveUrl(item.url) : item.url;
+    if (!url) continue;
+    const text = await fetchArticle(url);
     if (!text) continue;
     seenOutlets.add(outletName(item.sourceName));
-    sources.push({ name: item.sourceName, url: item.url, text, item });
+    sources.push({ name: item.sourceName, url: isAggregated(item.sourceName) ? (normalizeUrl(url) ?? url) : url, text, item });
   }
 
   if (sources.length > 0) return { sources, read: true };
@@ -54,6 +61,7 @@ export interface DraftResult {
   status: "created" | "exists" | "empty";
   editionId?: string;
   news: number;
+  reserves: number;
   flagged: number;
   costUsd: number;
 }
@@ -65,7 +73,8 @@ export interface DraftResult {
 export async function draftDay(
   prisma: PrismaClient,
   call: CallJson,
-  fetchArticle: FetchArticle
+  fetchArticle: FetchArticle,
+  resolveUrl: ResolveUrl = async () => null
 ): Promise<DraftResult> {
   const { day, start } = brasiliaToday();
 
@@ -73,26 +82,36 @@ export async function draftDay(
     where: { generated: true, createdAt: { gte: start } },
     select: { id: true },
   });
-  if (existing) return { status: "exists", editionId: existing.id, news: 0, flagged: 0, costUsd: 0 };
+  if (existing) return { status: "exists", editionId: existing.id, news: 0, reserves: 0, flagged: 0, costUsd: 0 };
 
   const run = await prisma.pipelineRun.create({ data: { stage: "draft" } });
   let usage = NO_USAGE;
 
   try {
-    const stories = await prisma.story.findMany({
+    const selected = await prisma.story.findMany({
       where: { day, status: "selected" },
       orderBy: { score: "desc" },
       include: { items: true },
     });
+    // Reservas: as melhores candidatas que ficaram de fora. Já saem escritas,
+    // para o editor trocar uma notícia no painel sem esperar nova redação.
+    const reserveStories = await prisma.story.findMany({
+      where: { day, status: "candidate", relevance: { gte: MIN_RELEVANCE } },
+      orderBy: { score: "desc" },
+      take: MAX_RESERVES,
+      include: { items: true },
+    });
+    const selectedIds = new Set(selected.map((s) => s.id));
+    const stories = [...selected, ...reserveStories];
 
-    const drafted: {
+    const all: {
       story: (typeof stories)[number];
       written: Written;
       main: SourceText & { item: RawItem };
       notes: string[];
     }[] = [];
     for (const story of stories) {
-      const { sources, read } = await gatherSources(story.items, fetchArticle);
+      const { sources, read } = await gatherSources(story.items, fetchArticle, resolveUrl);
       if (sources.length === 0) continue;
 
       const written = await writeStory(call, story.headline, sources);
@@ -100,6 +119,7 @@ export async function draftDay(
       const main = sources[written.data.sourceIndex];
 
       // A mesma página não vira notícia duas vezes
+      if (all.some((d) => d.main.url === main.url)) continue;
       if (await prisma.news.findUnique({ where: { originalUrl: main.url }, select: { id: true } })) continue;
 
       const checked = await verifyStory(call, written.data, sources);
@@ -109,15 +129,17 @@ export async function draftDay(
         ...(read ? [] : ["As páginas das fontes não puderam ser lidas; o texto foi escrito só com as manchetes."]),
         ...checked.problems,
       ];
-      drafted.push({ story, written: written.data, main, notes });
+      all.push({ story, written: written.data, main, notes });
     }
+    const drafted = all.filter((d) => selectedIds.has(d.story.id));
+    const reserves = all.filter((d) => !selectedIds.has(d.story.id));
 
     if (drafted.length === 0) {
       await prisma.pipelineRun.update({
         where: { id: run.id },
         data: { finishedAt: new Date(), itemsIn: stories.length, error: "Nenhuma notícia pôde ser escrita" },
       });
-      return { status: "empty", news: 0, flagged: 0, costUsd: usage.costUsd };
+      return { status: "empty", news: 0, reserves: 0, flagged: 0, costUsd: usage.costUsd };
     }
 
     const opening = await writeOpening(call, drafted.map((d) => d.written));
@@ -139,21 +161,22 @@ export async function draftDay(
           newsCount: drafted.length,
         },
       });
+      const fields = (d: (typeof all)[number]) => ({
+        title: d.written.title,
+        summary: d.written.summary,
+        whyItMatters: d.written.whyItMatters,
+        originalUrl: d.main.url,
+        source: d.main.item.sourceName.replace(/ \(via .*\)$/, ""),
+        publishedAt: d.main.item.publishedAt,
+        storyId: d.story.id,
+        reviewNotes: d.notes.length > 0 ? d.notes.map((n) => `• ${n}`).join("\n") : null,
+      });
       for (const [position, d] of drafted.entries()) {
-        await tx.news.create({
-          data: {
-            title: d.written.title,
-            summary: d.written.summary,
-            whyItMatters: d.written.whyItMatters,
-            originalUrl: d.main.url,
-            source: d.main.item.sourceName.replace(/ \(via .*\)$/, ""),
-            publishedAt: d.main.item.publishedAt,
-            newsletterId: created.id,
-            position,
-            storyId: d.story.id,
-            reviewNotes: d.notes.length > 0 ? d.notes.map((n) => `• ${n}`).join("\n") : null,
-          },
-        });
+        await tx.news.create({ data: { ...fields(d), newsletterId: created.id, position } });
+      }
+      // Reservas ficam sem edição e aparecem em "Reservas de hoje" na tela da edição
+      for (const d of reserves) {
+        await tx.news.create({ data: fields(d) });
       }
       return created;
     });
@@ -174,6 +197,7 @@ export async function draftDay(
       status: "created",
       editionId: edition.id,
       news: drafted.length,
+      reserves: reserves.length,
       flagged: drafted.filter((d) => d.notes.length > 0).length,
       costUsd: usage.costUsd,
     };

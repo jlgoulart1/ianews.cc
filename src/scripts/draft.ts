@@ -10,6 +10,7 @@
 import { prisma } from "../lib/prisma";
 import { fetchArticle } from "../pipeline/article";
 import { draftDay } from "../pipeline/draft";
+import { resolveGoogleNewsUrl } from "../pipeline/google-news";
 import { callJson } from "../pipeline/llm";
 
 async function notifyEditor(editionId: string, news: number, flagged: number) {
@@ -26,7 +27,7 @@ async function notifyEditor(editionId: string, news: number, flagged: number) {
   });
 }
 
-draftDay(prisma, callJson, fetchArticle)
+draftDay(prisma, callJson, fetchArticle, resolveGoogleNewsUrl)
   .then(async (result) => {
     if (result.status === "exists") {
       console.log("Já existe um rascunho automático de hoje. Nada a fazer.");
@@ -35,7 +36,7 @@ draftDay(prisma, callJson, fetchArticle)
       process.exitCode = 1;
     } else {
       console.log(
-        `Rascunho criado: ${result.news} notícias, ${result.flagged} com aviso. Custo: US$ ${result.costUsd.toFixed(4)}.`
+        `Rascunho criado: ${result.news} notícias, ${result.reserves} reservas, ${result.flagged} com aviso. Custo: US$ ${result.costUsd.toFixed(4)}.`
       );
       await notifyEditor(result.editionId!, result.news, result.flagged);
     }

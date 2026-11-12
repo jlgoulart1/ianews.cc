@@ -58,7 +58,9 @@ Nunca commitar `.env*`. Necessárias:
 | `UNSUBSCRIBE_SECRET` | assina o token HMAC do link de cancelamento |
 | `CRON_SECRET` | obrigatória; a Vercel a envia como `Authorization: Bearer` no cron de `/api/newsletter/send` |
 | `ANTHROPIC_API_KEY` | triagem e rascunho (`npm run rank`, `npm run draft`); só no GitHub Actions e em desenvolvimento, não na Vercel |
-| `EDITOR_EMAIL` | opcional; quem recebe o aviso de rascunho pronto |
+| `EDITOR_EMAIL` | quem recebe o aviso de rascunho pronto e os alertas (cron sem edição agendada, envio com falha, coleta com erro). Na Vercel e no GitHub Actions |
+| `RESEND_WEBHOOK_SECRET` | confere a assinatura do webhook do Resend em `/api/webhooks/resend`; sem ela a rota responde 503 |
+| `ADMIN_PASSWORD_HASH` | opcional; hash bcrypt da senha do admin |
 | `EMAIL_DRY_RUN` | opcional; com `1`, o envio só registra no log (desenvolvimento local) |
 | `NEXT_PUBLIC_SITE_URL` | base dos links no email (ex.: `https://www.ianews.cc`) |
 
@@ -67,24 +69,28 @@ Nunca commitar `.env*`. Necessárias:
 ```
 src/app/
   page.tsx                 landing com formulário de inscrição
-  newsletter/              página de inscrição
-  arquivo/, arquivo/[id]/  edições públicas (status "sent" e isPublished)
+  newsletter/              redireciona para a home
+  arquivo/, arquivo/[id]/  edições públicas (status "sent" e isPublished); o endereço usa o número da edição
+  anuncie/                 página para anunciantes
+  sitemap.ts, robots.ts, rss.xml/  para buscadores e leitores de feed
   unsubscribe/             cancelamento via token na URL
-  confirmar/               confirmação de inscrição (e resposta "sim" ao email de retorno)
+  confirmar/               confirmação de inscrição (e resposta "sim" ao email de retorno), com pergunta opcional de cargo e setor
   feedback/                formulário que envia email ao editor
   admin/(auth)/login       login do painel
   admin/(dashboard)/       dashboard (edição em andamento), radar, notícias, edições (revisão e pré-visualização),
                            assinantes, retorno (email de retorno à base antiga)
-  api/newsletter/          subscribe, confirm, unsubscribe, send (cron diário)
-  api/admin/               auth, editions, editions/[id]/send, editions/[id]/test, editions/[id]/preview, news, return, subscribers, metrics
-src/lib/                   prisma, resend, admin-auth, unsubscribe-token, validation, rate-limit,
-                           email-template (todos os emails: edição, confirmação, retorno), send-edition (envio, teste),
-                           subscriber-email (confirmação e campanha de retorno)
+  api/newsletter/          subscribe, confirm, profile, unsubscribe, send (cron diário)
+  api/webhooks/resend      eventos do Resend (entrega, abertura, clique, devolução, denúncia)
+  api/admin/               auth, editions, editions/[id]/send, /test, /preview, /metrics, news, return, subscribers, metrics
+src/lib/                   prisma, resend, admin-auth, unsubscribe-token, validation, rate-limit (no banco),
+                           email-template (todos os emails: edição, confirmação, boas-vindas, retorno),
+                           send-edition (envio, retomada, teste), subscriber-email (confirmação, boas-vindas, indicação, retorno),
+                           resend-webhook, alert (avisos ao editor), social-text, profile
 src/components/            Page (moldura das páginas públicas), NewsletterForm, TokenAction, admin/AdminSidebar, admin/styles
 src/pipeline/              sources (lista de fontes), normalize (URL, filtro de IA, trecho),
                            llm (única porta para a API da Anthropic), triage (agrupa e dá nota),
                            score e select (funções puras), rank (orquestra a triagem do dia),
-                           article (extrai o texto da página), write (redação, verificação, abertura),
+                           article (extrai o texto da página), google-news (resolve o link do agregador), write (redação, verificação, abertura),
                            draft (monta o rascunho da edição)
 src/scripts/               collect.ts (fontes -> RawItem), rank.ts (RawItem -> Story), draft.ts (Story -> edição em rascunho)
 tests/                     testes (Vitest)
@@ -99,8 +105,10 @@ docs/scraper-diario.md     projeto da coleta automática diária e conta de infr
 ## Modelo de dados (resumo)
 
 - `News`: notícia curada (título, resumo original, `whyItMatters`, fonte, URL única, `publishedAt`). Pertence a no máximo uma edição (`newsletterId`), na ordem `position`.
-- `Subscriber`: email único, `active`, `confirmedAt` (só confirmados recebem edições), `returnEmailSentAt`.
-- `Newsletter`: uma edição (`editionNumber`, `status` draft/scheduled/sending/sent, `scheduledFor`, `isPublished`, `sentAt`, textos de radar e curiosidade).
+- `Subscriber`: email único, `active`, `confirmedAt` (só confirmados recebem edições), `returnEmailSentAt`, `welcomeSentAt`, `role` e `sector` (opcionais), `referralCode` e `referredById` (indicação).
+- `Newsletter`: uma edição (`editionNumber`, `status` draft/scheduled/sending/sent, `scheduledFor`, `isPublished`, `sentAt`, textos de radar e curiosidade, ferramenta da semana e patrocínio).
+- `Delivery`: um registro por assinante por edição, com o id do Resend e as datas de entrega, abertura, clique, devolução e denúncia. `Click`: um clique por link por assinante.
+- `RateLimit`: contadores do limite de requisições.
 - `NewsletterSection`: seções globais, legado sem uso.
 - `RawItem`: item bruto coletado das fontes (URL única, título, trecho, fonte, grupo). Retido por 30 dias.
 - `Story`: história do dia (vários `RawItem` sobre o mesmo fato), com `relevance` (0 a 10, do modelo), `score` (0 a 100) e `status` candidate/selected. Refeita a cada triagem.
@@ -111,14 +119,14 @@ Edições antigas (a #1) não têm notícias vinculadas; para elas `getEditionNe
 
 ## Fluxo de uma edição
 
-0. Toda manhã o pipeline cria sozinho a edição em rascunho (`generated`), com abertura, notícias escritas e avisos da verificação em `reviewNotes`. O editor abre pelo dashboard, corrige e agenda. Os passos abaixo são o caminho manual, que continua valendo.
+0. Toda manhã o pipeline cria sozinho a edição em rascunho (`generated`), com abertura, notícias escritas e avisos da verificação em `reviewNotes`, mais até três reservas já escritas (notícias sem edição, com `storyId`). O editor abre pelo dashboard, corrige, troca por uma reserva se quiser e usa "Aprovar": antes das 7h de Brasília agenda para o disparo do dia; depois, envia na hora. Os passos abaixo são o caminho manual, que continua valendo.
 1. A coleta roda quatro vezes por dia e alimenta `/admin/radar`. Em seguida a triagem monta o "Top do dia": histórias pontuadas, com cinco sugeridas e as reservas. O comando `/curadoria` ajuda a escolher e redigir.
 2. No Radar, "Usar" leva o item para `/admin/news` com título, link e fonte preenchidos; o editor escreve o resumo e o impacto.
 3. Criar a edição em `/admin/editions/new`, escolher e ordenar as notícias, preencher radar e curiosidade (opcionais).
 4. "Enviar teste para mim" e conferir no email.
 5. "Agendar envio" (o cron diário das 10h UTC, 7h de Brasília, envia a edição agendada mais antiga cujo horário já passou) ou "Enviar agora".
 
-O envio trava a edição em `sending`, manda em lotes de 100 pelo Resend, marca `sent` e publica no `/arquivo`. Se o provedor recusar tudo, a edição volta ao status anterior.
+O envio trava a edição em `sending`, manda em lotes de 100 pelo Resend (cada lote com chave de idempotência), grava um `Delivery` por assinante, marca `sent` e publica no `/arquivo`. Se o provedor recusar tudo, a edição volta ao status anterior. Com falha parcial ou queda no meio, a edição fica em `sending` e o painel oferece "Retomar envio" depois de 10 minutos: só recebe quem não tem `Delivery`. O cron avisa o editor por email quando não há edição agendada ou quando o envio falha.
 
 ## Segurança e privacidade (não regredir)
 
@@ -130,6 +138,8 @@ O envio trava a edição em `sending`, manda em lotes de 100 pelo Resend, marca 
 - Todo email leva `List-Unsubscribe` com cancelamento em um clique.
 - Notícias e conteúdo de edição enviada não podem ser alterados.
 - Cabeçalhos de segurança estão em `next.config.ts`.
+- O webhook do Resend só aceita eventos com assinatura válida. Devolução ou denúncia de spam desativa o assinante.
+- Publicidade e link de afiliado saem sempre identificados no email. A escolha das notícias não é vendida.
 
 ## Pendências
 
@@ -139,7 +149,8 @@ A lista completa, por fases e com o que depende do João, está em `docs/PLANO-M
 - No `.env` local, o banco de produção fica em `PROD_DATABASE_URL` de propósito, para nenhum comando atingi-lo por acidente.
 - Assinantes anteriores a 11/11/2026 têm `confirmedAt` nulo e só voltam a receber se responderem "sim" ao email de retorno.
 - A senha do admin é um hash hardcoded em `src/lib/admin-auth.ts`.
-- O limite de requisições em `src/lib/rate-limit.ts` é em memória e não funciona em serverless.
+- A leitura de artigos do Google Notícias (`src/pipeline/google-news.ts`) usa um caminho não documentado. Se o Google mudar, a função devolve `null` e a notícia é escrita só pelas manchetes, com aviso.
+- Aberturas e cliques só aparecem se o webhook do Resend e o rastreamento do domínio estiverem ligados.
 - O modelo `NewsletterSection` é legado sem uso; a tabela foi mantida para não apagar dados de produção.
 
 ## Convenções

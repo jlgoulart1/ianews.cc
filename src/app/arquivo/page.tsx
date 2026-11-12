@@ -5,7 +5,8 @@ import { Page } from "@/components/Page";
 
 export const metadata: Metadata = {
   title: "Edições - IA News",
-  description: "Edições anteriores do IA News.",
+  description: "Edições anteriores do IA News: as notícias de inteligência artificial que importam, em linguagem simples.",
+  alternates: { canonical: "/arquivo", types: { "application/rss+xml": "/rss.xml" } },
 };
 
 export const revalidate = 60;
@@ -40,7 +41,7 @@ export default async function ArquivoPage() {
         <ul className="mt-6 space-y-5">
           {newsletters.map((edition) => (
             <li key={edition.id}>
-              <Link href={`/arquivo/${edition.id}`} className="link font-semibold">
+              <Link href={`/arquivo/${edition.editionNumber ?? edition.id}`} className="link font-semibold">
                 {edition.subject}
               </Link>
               {edition.sentAt && (

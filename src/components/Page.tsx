@@ -17,6 +17,10 @@ export function Page({ children }: { children: React.ReactNode }) {
         Selecionado e revisado por humanos, com ajuda de IA.{" "}
         <Link href="/feedback" className="underline underline-offset-2">
           Enviar feedback
+        </Link>{" "}
+        ·{" "}
+        <Link href="/anuncie" className="underline underline-offset-2">
+          Anuncie
         </Link>
       </footer>
     </div>

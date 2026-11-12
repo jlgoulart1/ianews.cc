@@ -20,8 +20,9 @@ Ordem para ir ao ar: aprovar modelo e painel na branch, Fase 0 (migrations e mer
 
 O código do novo fluxo de edição e envio está pronto e testado localmente. Falta produção.
 
-- [ ] 🧑 Aplicar as migrations no banco de produção: `npx prisma migrate deploy`, com a conexão direta da Neon (sem `-pooler`). Conferido em 11/11: o banco já está sob controle de migrations, com as duas antigas registradas; faltam as quatro novas, que só adicionam tabelas e colunas. Fazer uma branch do banco na Neon antes.
-- [ ] 🧑 Configurar `CRON_SECRET` na Vercel (qualquer valor aleatório longo). Conferir `UNSUBSCRIBE_SECRET`, `RESEND_API_KEY` e `NEXT_PUBLIC_SITE_URL`.
+- [ ] 🧑 Aplicar as migrations no banco de produção: `npx prisma migrate deploy`, com a conexão direta da Neon (sem `-pooler`). Conferido em 11/11: o banco já está sob controle de migrations, com as duas antigas registradas; faltam as cinco novas, que só adicionam tabelas e colunas. Fazer uma branch do banco na Neon antes.
+- [ ] 🧑 Configurar na Vercel: `CRON_SECRET` (qualquer valor aleatório longo), `EDITOR_EMAIL` (recebe os alertas) e `RESEND_WEBHOOK_SECRET`. Conferir `UNSUBSCRIBE_SECRET`, `RESEND_API_KEY` e `NEXT_PUBLIC_SITE_URL`.
+- [ ] 🧑 No Resend: criar o webhook para `https://www.ianews.cc/api/webhooks/resend` (eventos delivered, opened, clicked, bounced, complained), copiar o segredo para `RESEND_WEBHOOK_SECRET` e ligar o rastreamento de aberturas e cliques no domínio.
 - [ ] 🧑 Conferir SPF, DKIM e DMARC do domínio no painel do Resend.
 - [x] Branch `retomada` enviada ao GitHub, com integração contínua rodando (11/11)
 - [ ] 🧑 Revisar a branch `retomada`, fazer o merge em `main` e conferir o deploy.
@@ -36,8 +37,9 @@ O código do novo fluxo de edição e envio está pronto e testado localmente. F
 - [x] README real e `.env.example` (11/11)
 - [ ] 🧑 Senha do admin fora do código: definir `ADMIN_PASSWORD_HASH` na Vercel, ou trocar por link mágico por email
 - [ ] Aplicar migrations automaticamente no deploy (depende da Fase 0)
-- [ ] Alertas: Sentry para erros e aviso quando o cron falhar ou não houver edição agendada
-- [ ] Limite de requisições persistente (Upstash Redis) e desafio anti-robô na inscrição
+- [x] Alertas por email ao editor: cron sem edição agendada, envio com falha e falha da coleta no GitHub Actions (12/11)
+- [ ] Sentry para erros de aplicação
+- [x] Limite de requisições persistente, guardado no próprio Postgres, e campo-isca contra robôs na inscrição (12/11). Upstash e desafio visual ficam para quando houver abuso real
 - [ ] Atualizar o Prisma para a versão principal atual; Dependabot
 
 ## Fase 2 — Coleta automática de notícias
@@ -51,33 +53,33 @@ Detalhes em `docs/scraper-diario.md`.
 - [ ] 🧑 2.2 Criar o segredo `ANTHROPIC_API_KEY` no GitHub para a triagem agendada
 - [x] 2.3 Redação e verificação contra as fontes (Claude Opus 5.5), rascunho automático da edição e aviso ao editor. Validado com o modelo real: 5 notícias em cerca de 1 minuto, por US$ 0,28 (11/11)
 - [ ] 🧑 2.3 Segredos opcionais no GitHub para o aviso por email: `RESEND_API_KEY` e `EDITOR_EMAIL`
-- [ ] 2.3 Ler artigos que só chegam pelo Google Notícias (hoje viram notícia escrita só pela manchete, com aviso)
+- [x] 2.3 Ler artigos que só chegam pelo Google Notícias: o link é resolvido para o endereço do veículo antes da leitura. Validado com o rascunho real (12/11). O caminho não é documentado pelo Google; se parar de funcionar, a notícia volta a ser escrita só pela manchete, com aviso
 - [x] 2.4 Painel de revisão: edição em andamento no dashboard, abertura, correção de cada notícia no lugar, avisos da verificação e pré-visualização do email (11/11)
-- [ ] 2.4 Botão "Aprovar e agendar para hoje" e troca por reservas na tela da edição
+- [x] 2.4 Botão "Aprovar e agendar para hoje" (depois das 7h vira "Aprovar e enviar agora") e reservas já escritas na tela da edição (12/11)
 - [x] Rodapé trocado para "selecionado e revisado por humanos, com ajuda de IA" (11/11). 🧑 pode ajustar o texto em `src/lib/email-template.ts`
 
 ## Fase 3 — Entregabilidade e medição
 
 - [x] Confirmação de inscrição por email; só confirmados recebem edições (11/11)
 - [x] Email de retorno para a base antiga, com tela em `/admin/retorno`: teste, disparo único e contagem de respostas (11/11)
-- [ ] Email de boas-vindas e pergunta opcional de cargo e setor
-- [ ] Webhooks do Resend: entregas, aberturas, cliques, devoluções e denúncias por assinante; desativação automática
-- [ ] Registro de envio por assinante, para retomar envio interrompido sem duplicar
+- [x] Email de boas-vindas e pergunta opcional de cargo e setor (12/11)
+- [x] Webhooks do Resend: entregas, aberturas, cliques, devoluções e denúncias por assinante; desativação automática (12/11)
+- [x] Registro de envio por assinante, para retomar envio interrompido sem duplicar (12/11)
 - [ ] Limpeza de inativos com email de reconfirmação
-- [ ] Painel de métricas por edição (abertura, cliques por notícia)
+- [x] Painel de métricas por edição (abertura, cliques por notícia) (12/11)
 
 ## Fase 4 — Crescimento
 
-- [ ] Arquivo pronto para busca: endereço por número da edição, título e descrição próprios, imagem de compartilhamento, sitemap e RSS
+- [x] Arquivo pronto para busca: endereço por número da edição, título e descrição próprios, imagem de compartilhamento, sitemap e RSS (12/11)
 - [ ] Analytics do site sem cookies
-- [ ] Programa de indicação: link pessoal e contagem
-- [ ] Texto pronto para LinkedIn e canal do WhatsApp gerado junto com a edição
+- [x] Programa de indicação: link pessoal no rodapé de cada edição e nas boas-vindas, contagem na tela de assinantes (12/11). Recompensas ficam para depois
+- [x] Texto pronto para LinkedIn e canal do WhatsApp na tela da edição, montado sem chamada a modelo (12/11)
 - [ ] 🧑 Criar o canal no WhatsApp e a rotina de publicação no LinkedIn
 
 ## Fase 5 — Monetização
 
-- [ ] Seção "ferramenta da semana" com link de afiliado sinalizado
-- [ ] Espaço de patrocínio no template (bloco marcado como publicidade) e página "Anuncie"
+- [x] Seção "ferramenta da semana" com link de afiliado sinalizado (12/11)
+- [x] Espaço de patrocínio no template (bloco marcado como publicidade) e página "Anuncie" (12/11)
 - [ ] 🧑 Vercel Pro quando houver receita
 - [ ] 🧑 Definir o primeiro produto próprio a partir dos dados de cargo e setor
 
@@ -91,6 +93,8 @@ Detalhes em `docs/scraper-diario.md`.
 | Migrar envio para Amazon SES | Acima de 3 mil assinantes |
 
 ## Registro
+
+- **12/11/2026** Implementado o que faltava no código das fases 2 a 5: leitura de artigos do Google Notícias, reservas já escritas, aprovação em um clique, alertas ao editor, registro de envio por assinante com retomada, webhook e métricas do Resend, boas-vindas com pergunta de cargo e setor, indicação, limite de requisições no banco, arquivo pronto para busca (endereço por número, sitemap, RSS, imagem de compartilhamento), texto para redes, ferramenta da semana, patrocínio e página "Anuncie". Testado localmente com envio simulado. Uma migration nova, só aditiva. Nada aplicado em produção.
 
 - **11/11/2026 (modelo de leitura)** João escolheu o modelo "Direto" entre três propostas, com foco em legibilidade. Aplicado aos emails de edição, retorno e confirmação. Em seguida o mesmo modelo foi levado ao site e ao painel, e a home passou a abrir com "Notícias sobre IA para quem não tem tempo de acompanhar".
 - **11/11/2026 (noite)** Modelo final do email, painel de revisão, rascunho automático, confirmação de inscrição e email de retorno implementados e testados localmente com envio simulado. Nada aplicado em produção, por decisão do João.

@@ -1,11 +1,11 @@
-import { prisma } from "@/lib/prisma";
+import { confirmSubscriber } from "@/lib/subscriber-email";
 import { rateLimit, getClientIP } from "@/lib/rate-limit";
 import { verifyConfirmToken } from "@/lib/unsubscribe-token";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
   try {
-    const limiter = rateLimit(`confirm:${getClientIP(request)}`, { limit: 10, windowMs: 60000 });
+    const limiter = await rateLimit(`confirm:${getClientIP(request)}`, { limit: 10, windowMs: 60000 });
     if (!limiter.success) {
       return NextResponse.json({ error: "Muitas tentativas. Tente novamente em instantes." }, { status: 429 });
     }
@@ -17,10 +17,7 @@ export async function POST(request: Request) {
     }
 
     // Confirma e reativa; não revela se o email existia
-    await prisma.subscriber.updateMany({
-      where: { email },
-      data: { active: true, confirmedAt: new Date() },
-    });
+    await confirmSubscriber(email);
 
     return NextResponse.json({ success: true });
   } catch (error) {

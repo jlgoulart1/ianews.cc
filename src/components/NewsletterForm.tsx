@@ -6,6 +6,7 @@ export function NewsletterForm() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -15,7 +16,12 @@ export function NewsletterForm() {
       const response = await fetch("/api/newsletter/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        // "ref" vem do link de indicação; "website" é o campo-isca contra robôs
+        body: JSON.stringify({
+          email,
+          website,
+          ref: new URLSearchParams(window.location.search).get("ref") ?? undefined,
+        }),
       });
       const data = await response.json();
 
@@ -38,6 +44,19 @@ export function NewsletterForm() {
       <label htmlFor="email" className="sr-only">
         Seu email
       </label>
+      <div className="hidden" aria-hidden="true">
+        <label>
+          Não preencha este campo
+          <input
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+          />
+        </label>
+      </div>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
           id="email"

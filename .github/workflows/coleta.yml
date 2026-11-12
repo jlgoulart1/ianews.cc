@@ -41,3 +41,10 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           EDITOR_EMAIL: ${{ secrets.EDITOR_EMAIL }}
           NEXT_PUBLIC_SITE_URL: https://www.ianews.cc
+      # Coleta, triagem ou rascunho falharam: avisa o editor por email
+      - name: Aviso de falha
+        if: failure()
+        run: npx tsx src/scripts/alert.ts "A coleta automática falhou" "Uma etapa da coleta, da triagem ou do rascunho terminou com erro. Veja a execução em ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EDITOR_EMAIL: ${{ secrets.EDITOR_EMAIL }}

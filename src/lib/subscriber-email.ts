@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getResend } from "@/lib/resend";
-import { renderConfirmEmail, renderReturnEmail } from "@/lib/email-template";
+import { renderConfirmEmail, renderReturnEmail, renderWelcomeEmail } from "@/lib/email-template";
+import { randomBytes } from "crypto";
 import { signConfirmToken, signUnsubscribeToken } from "@/lib/unsubscribe-token";
 
 const FROM = "IA News <newsletter@ianews.cc>";
@@ -55,6 +56,59 @@ export async function sendConfirmEmail(email: string): Promise<void> {
     headers,
   });
   if (error) throw new Error(`Resend recusou a confirmação: ${error.message}`);
+}
+
+/** Código curto do link pessoal de indicação. */
+export function newReferralCode(): string {
+  return randomBytes(6).toString("base64url").toLowerCase().replace(/[^a-z0-9]/g, "x");
+}
+
+/**
+ * Confirma a inscrição. Na primeira confirmação cria o código de indicação
+ * e envia as boas-vindas (uma única vez). Não revela se o email existia.
+ */
+export async function confirmSubscriber(email: string): Promise<void> {
+  const subscriber = await prisma.subscriber.findUnique({ where: { email } });
+  if (!subscriber) return;
+
+  const referralCode = subscriber.referralCode ?? newReferralCode();
+  await prisma.subscriber.update({
+    where: { id: subscriber.id },
+    data: { active: true, confirmedAt: subscriber.confirmedAt ?? new Date(), referralCode },
+  });
+
+  if (subscriber.welcomeSentAt) return;
+  // Marca antes de enviar: um clique duplo não gera dois emails
+  const claimed = await prisma.subscriber.updateMany({
+    where: { id: subscriber.id, welcomeSentAt: null },
+    data: { welcomeSentAt: new Date() },
+  });
+  if (claimed.count === 0) return;
+
+  try {
+    const { headers, unsubscribeUrl } = links(email);
+    const base = siteUrl().replace(/\/$/, "");
+    if (dryRun()) {
+      console.log(`[EMAIL_DRY_RUN] boas-vindas para ${email}`);
+      return;
+    }
+    const { error } = await getResend().emails.send({
+      from: FROM,
+      to: email,
+      subject: "Bem-vindo ao IA News",
+      html: renderWelcomeEmail({
+        unsubscribeUrl,
+        archiveUrl: `${base}/arquivo`,
+        referralUrl: `${base}/?ref=${referralCode}`,
+      }),
+      headers,
+    });
+    if (error) throw new Error(error.message);
+  } catch (error) {
+    // A confirmação vale mesmo se as boas-vindas falharem
+    console.error("Erro ao enviar boas-vindas:", error);
+    await prisma.subscriber.update({ where: { id: subscriber.id }, data: { welcomeSentAt: null } });
+  }
 }
 
 export function previewReturnEmail(): string {

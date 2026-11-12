@@ -1,23 +1,8 @@
-type RateLimitEntry = {
-  count: number;
-  resetTime: number;
-};
-
-const rateLimitMap = new Map<string, RateLimitEntry>();
-
-// Limpa entradas expiradas periodicamente
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, value] of rateLimitMap.entries()) {
-    if (now > value.resetTime) {
-      rateLimitMap.delete(key);
-    }
-  }
-}, 60000); // Limpa a cada 1 minuto
+import { prisma } from "@/lib/prisma";
 
 interface RateLimitOptions {
-  limit: number;       // Número máximo de requisições
-  windowMs: number;    // Janela de tempo em ms
+  limit: number; // número máximo de requisições na janela
+  windowMs: number; // janela de tempo em ms
 }
 
 interface RateLimitResult {
@@ -26,69 +11,50 @@ interface RateLimitResult {
   resetIn: number;
 }
 
-export function rateLimit(
+/**
+ * Limite de requisições guardado no banco: vale entre instâncias serverless.
+ * O incremento é uma única instrução, então duas requisições simultâneas não se atropelam.
+ * Se o banco falhar, a requisição passa: o limite não pode derrubar a inscrição.
+ */
+export async function rateLimit(
   identifier: string,
   options: RateLimitOptions = { limit: 5, windowMs: 60000 }
-): RateLimitResult {
-  const now = Date.now();
-  const key = identifier;
+): Promise<RateLimitResult> {
+  const now = new Date();
+  const resetAt = new Date(now.getTime() + options.windowMs);
+  try {
+    const rows = await prisma.$queryRaw<{ count: number; resetAt: Date }[]>`
+      INSERT INTO "RateLimit" ("key", "count", "resetAt") VALUES (${identifier}, 1, ${resetAt})
+      ON CONFLICT ("key") DO UPDATE SET
+        "count" = CASE WHEN "RateLimit"."resetAt" <= ${now} THEN 1 ELSE "RateLimit"."count" + 1 END,
+        "resetAt" = CASE WHEN "RateLimit"."resetAt" <= ${now} THEN ${resetAt} ELSE "RateLimit"."resetAt" END
+      RETURNING "count", "resetAt"`;
+    const row = rows[0];
 
-  const entry = rateLimitMap.get(key);
+    // De vez em quando, apaga as janelas vencidas
+    if (Math.random() < 0.02) {
+      prisma.rateLimit.deleteMany({ where: { resetAt: { lt: now } } }).catch(() => {});
+    }
 
-  // Se não existe ou expirou, criar nova entrada
-  if (!entry || now > entry.resetTime) {
-    rateLimitMap.set(key, {
-      count: 1,
-      resetTime: now + options.windowMs,
-    });
     return {
-      success: true,
-      remaining: options.limit - 1,
-      resetIn: options.windowMs,
+      success: row.count <= options.limit,
+      remaining: Math.max(0, options.limit - row.count),
+      resetIn: Math.max(0, new Date(row.resetAt).getTime() - now.getTime()),
     };
+  } catch (error) {
+    console.error("Limite de requisições indisponível:", error);
+    return { success: true, remaining: options.limit, resetIn: options.windowMs };
   }
-
-  // Incrementar contador
-  entry.count++;
-
-  // Verificar se excedeu limite
-  if (entry.count > options.limit) {
-    return {
-      success: false,
-      remaining: 0,
-      resetIn: entry.resetTime - now,
-    };
-  }
-
-  return {
-    success: true,
-    remaining: options.limit - entry.count,
-    resetIn: entry.resetTime - now,
-  };
 }
 
 // Helper para extrair IP da requisição
 export function getClientIP(request: Request): string {
-  const vercelIP = request.headers.get("x-vercel-ip");
   const vercelForwarded = request.headers.get("x-vercel-forwarded-for");
   const forwarded = request.headers.get("x-forwarded-for");
   const realIP = request.headers.get("x-real-ip");
 
-  if (vercelIP) {
-    return vercelIP;
-  }
-
-  if (vercelForwarded) {
-    return vercelForwarded.split(",")[0].trim();
-  }
-
-  if (forwarded) {
-    return forwarded.split(",")[0].trim();
-  }
-
-  if (realIP) {
-    return realIP;
-  }
-
+  if (vercelForwarded) return vercelForwarded.split(",")[0].trim();
+  if (forwarded) return forwarded.split(",")[0].trim();
+  if (realIP) return realIP;
   return "unknown";
 }

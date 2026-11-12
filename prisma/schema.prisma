@@ -48,7 +48,19 @@ model Subscriber {
   // Quando recebeu o email "quer continuar recebendo?"
   returnEmailSentAt DateTime?
 
+  // Boas-vindas e perfil opcional (cargo e setor), respondido na página de confirmação
+  welcomeSentAt DateTime?
+  role          String?
+  sector        String?
+
+  // Indicação: código do link pessoal e quem indicou
+  referralCode  String?  @unique
+  referredById  String?
+  referredBy    Subscriber?  @relation("Referral", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals     Subscriber[] @relation("Referral")
+
   @@index([active, confirmedAt])
+  @@index([referredById])
 }
 
 model Newsletter {
@@ -71,7 +83,17 @@ model Newsletter {
   curiosidadeTitle   String?
   curiosidadeContent String?   @db.Text
 
+  // Blocos comerciais opcionais, sempre sinalizados no email
+  toolName      String?
+  toolText      String?   @db.Text
+  toolUrl       String?
+  toolAffiliate Boolean   @default(false)
+  sponsorName   String?
+  sponsorText   String?   @db.Text
+  sponsorUrl    String?
+
   news          News[]
+  deliveries    Delivery[]
 
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @default(now()) @updatedAt
@@ -164,4 +186,43 @@ model PipelineRun {
   error        String?   @db.Text
 
   @@index([stage, startedAt])
+}
+
+// Registro de envio: uma linha por assinante por edição.
+// Permite retomar um envio interrompido sem duplicar e guarda o que o Resend informa depois.
+model Delivery {
+  id           String     @id @default(cuid())
+  newsletterId String
+  newsletter   Newsletter @relation(fields: [newsletterId], references: [id], onDelete: Cascade)
+  email        String
+  resendId     String?    @unique
+  sentAt       DateTime   @default(now())
+  deliveredAt  DateTime?
+  openedAt     DateTime?
+  clickedAt    DateTime?
+  bouncedAt    DateTime?
+  complainedAt DateTime?
+  clicks       Click[]
+
+  @@unique([newsletterId, email])
+}
+
+// Um clique por link por assinante (cliques repetidos não contam de novo)
+model Click {
+  id         String   @id @default(cuid())
+  deliveryId String
+  delivery   Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  url        String
+  createdAt  DateTime @default(now())
+
+  @@unique([deliveryId, url])
+}
+
+// Limite de requisições guardado no banco, para valer entre instâncias serverless
+model RateLimit {
+  key     String   @id
+  count   Int      @default(1)
+  resetAt DateTime
+
+  @@index([resetAt])
 }

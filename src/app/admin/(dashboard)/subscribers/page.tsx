@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { ROLE_LABELS } from "@/lib/profile";
 
 interface Subscriber {
   id: string;
@@ -8,6 +9,10 @@ interface Subscriber {
   name: string | null;
   subscribedAt: string;
   active: boolean;
+  confirmedAt: string | null;
+  role: string | null;
+  sector: string | null;
+  _count?: { referrals: number };
 }
 
 interface Pagination {
@@ -45,10 +50,10 @@ export default function SubscribersPage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold" style={{ color: "#1a1a1a" }}>
-          Subscribers
+          Assinantes
         </h1>
         <p style={{ color: "#6b6b6b" }}>
-          {pagination ? `${pagination.total} subscribers cadastrados` : "Carregando..."}
+          {pagination ? `${pagination.total} assinantes cadastrados` : "Carregando..."}
         </p>
       </div>
 
@@ -66,7 +71,7 @@ export default function SubscribersPage() {
         ) : subscribers.length === 0 ? (
           <div className="p-8 text-center">
             <p style={{ color: "#6b6b6b" }}>
-              Nenhum subscriber encontrado.
+              Nenhum assinante encontrado.
             </p>
           </div>
         ) : (
@@ -83,7 +88,13 @@ export default function SubscribersPage() {
                   className="text-left p-4 text-sm font-medium"
                   style={{ color: "#6b6b6b" }}
                 >
-                  Nome
+                  Perfil
+                </th>
+                <th
+                  className="text-left p-4 text-sm font-medium"
+                  style={{ color: "#6b6b6b" }}
+                >
+                  Indicações
                 </th>
                 <th
                   className="text-left p-4 text-sm font-medium"
@@ -112,7 +123,12 @@ export default function SubscribersPage() {
                     className="p-4"
                     style={{ color: "#6b6b6b" }}
                   >
-                    {subscriber.name || "-"}
+                    {[subscriber.role ? ROLE_LABELS[subscriber.role] : null, subscriber.sector]
+                      .filter(Boolean)
+                      .join(" · ") || "-"}
+                  </td>
+                  <td className="p-4" style={{ color: "#6b6b6b" }}>
+                    {subscriber._count?.referrals || "-"}
                   </td>
                   <td
                     className="p-4 text-sm"
@@ -128,13 +144,15 @@ export default function SubscribersPage() {
                     <span
                       className="px-3 py-1 rounded-full text-xs font-medium"
                       style={{
-                        background: subscriber.active
-                          ? "rgba(34, 197, 94, 0.1)"
-                          : "rgba(239, 68, 68, 0.1)",
-                        color: subscriber.active ? "#15803d" : "#b91c1c",
+                        background: !subscriber.active
+                          ? "rgba(239, 68, 68, 0.1)"
+                          : subscriber.confirmedAt
+                            ? "rgba(34, 197, 94, 0.1)"
+                            : "#f2f2f3",
+                        color: !subscriber.active ? "#b91c1c" : subscriber.confirmedAt ? "#15803d" : "#6b6b6b",
                       }}
                     >
-                      {subscriber.active ? "Ativo" : "Inativo"}
+                      {!subscriber.active ? "Inativo" : subscriber.confirmedAt ? "Confirmado" : "Aguardando confirmação"}
                     </span>
                   </td>
                 </tr>

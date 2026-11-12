@@ -155,3 +155,92 @@ describe("normalização da coleta", () => {
     expect(cleanSnippet("  ")).toBeNull();
   });
 });
+
+import { createHmac } from "crypto";
+import { verifyWebhook } from "@/lib/resend-webhook";
+import { linkedinText, whatsappText } from "@/lib/social-text";
+import { renderEditionEmail as renderEdition, renderWelcomeEmail } from "@/lib/email-template";
+
+describe("webhook do Resend", () => {
+  const secret = "whsec_" + Buffer.from("chave-de-teste").toString("base64");
+  const now = 1_800_000_000_000;
+  const timestamp = String(now / 1000);
+  const body = '{"type":"email.opened"}';
+  const sign = (content: string) =>
+    createHmac("sha256", Buffer.from("chave-de-teste")).update(content).digest("base64");
+  const signature = `v1,${sign(`msg_1.${timestamp}.${body}`)}`;
+
+  it("aceita assinatura válida, inclusive entre várias", () => {
+    expect(verifyWebhook(secret, { id: "msg_1", timestamp, signature }, body, now)).toBe(true);
+    expect(verifyWebhook(secret, { id: "msg_1", timestamp, signature: `v1,errada ${signature}` }, body, now)).toBe(true);
+  });
+
+  it("recusa corpo alterado, cabeçalho ausente e evento antigo", () => {
+    expect(verifyWebhook(secret, { id: "msg_1", timestamp, signature }, body + " ", now)).toBe(false);
+    expect(verifyWebhook(secret, { id: null, timestamp, signature }, body, now)).toBe(false);
+    expect(verifyWebhook(secret, { id: "msg_1", timestamp, signature }, body, now + 10 * 60 * 1000)).toBe(false);
+  });
+});
+
+describe("blocos comerciais, indicação e redes", () => {
+  const news = [1, 2, 3].map((i) => ({
+    title: `Notícia ${i}`,
+    originalUrl: `https://x.com/${i}`,
+    source: "Fonte",
+    summary: "Resumo",
+    whyItMatters: `Impacto ${i}`,
+    publishedAt: new Date(),
+  }));
+  const base = { editionNumber: 3 };
+
+  it("não mostra patrocínio nem ferramenta quando vazios", () => {
+    const html = renderEdition({ edition: base, news, unsubscribeUrl: "https://x.com/u" });
+    expect(html).not.toContain("Publicidade");
+    expect(html).not.toContain("Ferramenta da semana");
+    expect(html).not.toContain("Envie o seu link");
+  });
+
+  it("marca o patrocínio como publicidade, depois da segunda notícia, e avisa link de afiliado", () => {
+    const html = renderEdition({
+      edition: {
+        ...base,
+        sponsorName: "Acme <b>",
+        sponsorText: "Texto do anúncio",
+        sponsorUrl: "javascript:alert(1)",
+        toolName: "Ferramenta X",
+        toolText: "Serve para Y",
+        toolUrl: "https://x.com/tool",
+        toolAffiliate: true,
+      },
+      news,
+      unsubscribeUrl: "https://x.com/u",
+      referralUrl: "https://www.ianews.cc/?ref=abc123",
+    });
+    expect(html).toContain("Publicidade · Acme &lt;b&gt;");
+    expect(html).not.toContain("javascript:");
+    expect(html.indexOf("Notícia 2</h2>")).toBeLessThan(html.indexOf("Publicidade"));
+    expect(html.indexOf("Publicidade")).toBeLessThan(html.indexOf("Notícia 3</h2>"));
+    expect(html).toContain("Link de afiliado");
+    expect(html).toContain("?ref=abc123");
+  });
+
+  it("boas-vindas traz arquivo, indicação e cancelamento", () => {
+    const html = renderWelcomeEmail({
+      unsubscribeUrl: "https://x.com/u",
+      archiveUrl: "https://x.com/arquivo",
+      referralUrl: "https://x.com/?ref=abc",
+    });
+    expect(html).toContain("https://x.com/arquivo");
+    expect(html).toContain("?ref=abc");
+    expect(html).toContain("Cancelar inscrição");
+  });
+
+  it("monta os textos para LinkedIn e WhatsApp", () => {
+    const when = new Date("2026-11-12T12:00:00Z");
+    const linkedin = linkedinText(news, "https://x.com/arquivo/3", when);
+    expect(linkedin).toContain("As 3 notícias de IA que importam hoje, 12 de novembro");
+    expect(linkedin).toContain("1. Notícia 1\nImpacto 1");
+    expect(linkedin).toContain("https://x.com/arquivo/3");
+    expect(whatsappText(news, "https://x.com/arquivo/3", when)).toContain("• Notícia 2");
+  });
+});

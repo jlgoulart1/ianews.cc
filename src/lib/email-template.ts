@@ -16,6 +16,13 @@ export interface EmailEdition {
   radarContent?: string | null;
   curiosidadeTitle?: string | null;
   curiosidadeContent?: string | null;
+  toolName?: string | null;
+  toolText?: string | null;
+  toolUrl?: string | null;
+  toolAffiliate?: boolean | null;
+  sponsorName?: string | null;
+  sponsorText?: string | null;
+  sponsorUrl?: string | null;
 }
 
 // Modelo "Direto": prioridade total à leitura.
@@ -110,6 +117,29 @@ function renderSection(title: string, content?: string | null): string {
     ${paragraphs(content)}`;
 }
 
+/** Ferramenta da semana. Link de afiliado é sempre sinalizado. */
+function renderTool(edition: EmailEdition): string {
+  if (!edition.toolName?.trim() || !edition.toolText?.trim()) return "";
+  const url = edition.toolUrl?.trim() ? escapeHtml(sanitizeUrl(edition.toolUrl)) : "";
+  const note = edition.toolAffiliate
+    ? ` <span style="color: ${MUTED};">Link de afiliado: se você assinar, o IA News pode receber uma comissão.</span>`
+    : "";
+  return `
+    <h2 style="margin: 34px 0 8px 0; font-family: ${FONT}; font-size: 21px; line-height: 1.25; font-weight: 700; color: ${TEXT};">Ferramenta da semana: ${escapeHtml(edition.toolName)}</h2>
+    ${paragraphs(edition.toolText)}
+    ${url ? `<p style="${P} font-size: 15px; margin-top: 10px;"><a href="${url}" style="${A}">Conhecer ${escapeHtml(edition.toolName)}</a>${note}</p>` : ""}`;
+}
+
+/** Patrocínio: bloco marcado como publicidade, separado do conteúdo editorial. */
+function renderSponsor(edition: EmailEdition): string {
+  if (!edition.sponsorName?.trim() || !edition.sponsorText?.trim()) return "";
+  const url = edition.sponsorUrl?.trim() ? escapeHtml(sanitizeUrl(edition.sponsorUrl)) : "";
+  return `
+    <p style="${P} font-size: 14px; color: ${MUTED}; margin-top: 34px;">Publicidade · ${escapeHtml(edition.sponsorName)}</p>
+    ${paragraphs(edition.sponsorText, "6px")}
+    ${url ? `<p style="${P} font-size: 15px; margin-top: 10px;"><a href="${url}" style="${A}">Saiba mais</a></p>` : ""}`;
+}
+
 /**
  * Email da edição diária. Único renderizador: usado no envio real,
  * no envio de teste e na pré-visualização do painel.
@@ -120,6 +150,8 @@ export function renderEditionEmail(params: {
   unsubscribeUrl: string;
   siteUrl?: string;
   date?: Date;
+  /** Link pessoal de indicação do assinante */
+  referralUrl?: string;
 }): string {
   const { edition, news, unsubscribeUrl } = params;
   const date = new Intl.DateTimeFormat("pt-BR", {
@@ -133,7 +165,10 @@ export function renderEditionEmail(params: {
 
   const body = `
     ${edition.intro?.trim() ? paragraphs(edition.intro, "22px") : ""}
-    ${news.map(renderNewsItem).join("")}
+    ${news.slice(0, 2).map(renderNewsItem).join("")}
+    ${renderSponsor(edition)}
+    ${news.slice(2).map(renderNewsItem).join("")}
+    ${renderTool(edition)}
     ${renderSection(edition.radarTitle || "No meu radar", edition.radarContent)}
     ${renderSection(edition.curiosidadeTitle || "Curiosidade", edition.curiosidadeContent)}`;
 
@@ -141,7 +176,7 @@ export function renderEditionEmail(params: {
     date,
     preheader: news.map((n) => n.title).join(" · ").slice(0, 140),
     body,
-    footer: `Selecionado e revisado por humanos, com ajuda de IA. Você assinou em ianews.cc. <a href="${escapeHtml(unsubscribeUrl)}" style="color: ${MUTED}; text-decoration: underline;">Cancelar inscrição</a>`,
+    footer: `${params.referralUrl ? `Conhece alguém que gostaria de receber? Envie o seu link: <a href="${escapeHtml(params.referralUrl)}" style="color: ${MUTED}; text-decoration: underline;">${escapeHtml(params.referralUrl.replace(/^https?:\/\//, ""))}</a><br><br>` : ""}Selecionado e revisado por humanos, com ajuda de IA. Você assinou em ianews.cc. <a href="${escapeHtml(unsubscribeUrl)}" style="color: ${MUTED}; text-decoration: underline;">Cancelar inscrição</a>`,
   });
 }
 
@@ -154,6 +189,25 @@ export function renderConfirmEmail(params: { confirmUrl: string; unsubscribeUrl:
       <p style="margin: 24px 0 0 0;">${button("Confirmar inscrição", params.confirmUrl)}</p>
       <p style="${P} font-size: 15px; color: ${MUTED}; margin-top: 24px;">Se você não pediu esta inscrição, ignore este email. Nada será enviado.</p>`,
     footer: `<a href="${escapeHtml(params.unsubscribeUrl)}" style="color: ${MUTED}; text-decoration: underline;">Não quero receber</a>`,
+  });
+}
+
+/** Boas-vindas, enviado uma vez depois da confirmação. */
+export function renderWelcomeEmail(params: {
+  unsubscribeUrl: string;
+  archiveUrl: string;
+  referralUrl?: string;
+}): string {
+  return layout({
+    preheader: "Sua inscrição está confirmada. Veja o que esperar.",
+    body: `
+      <p style="${P} margin-top: 22px;">Sua inscrição está confirmada. Obrigado por assinar.</p>
+      <p style="${P} margin-top: 12px;"><strong>O que você vai receber:</strong> todo dia, as 3 a 5 notícias de inteligência artificial que importam. Cada uma com o que aconteceu e o que muda para você ou para a sua empresa. Leva poucos minutos.</p>
+      <p style="${P} margin-top: 12px;"><strong>Para não perder:</strong> adicione newsletter@ianews.cc aos seus contatos. Se o email cair em Promoções ou Spam, arraste para a caixa principal.</p>
+      <p style="${P} margin-top: 12px;">Enquanto a próxima edição não chega, <a href="${escapeHtml(params.archiveUrl)}" style="${A}">leia as edições anteriores</a>.</p>
+      ${params.referralUrl ? `<p style="${P} margin-top: 12px;">Se conhecer alguém que gostaria de receber, envie o seu link: <a href="${escapeHtml(params.referralUrl)}" style="${A}">${escapeHtml(params.referralUrl.replace(/^https?:\/\//, ""))}</a></p>` : ""}
+      <p style="${P} margin-top: 12px;">Você pode responder a qualquer email com dúvidas ou sugestões.</p>`,
+    footer: `Você assinou em ianews.cc. <a href="${escapeHtml(params.unsubscribeUrl)}" style="color: ${MUTED}; text-decoration: underline;">Cancelar inscrição</a>`,
   });
 }
 

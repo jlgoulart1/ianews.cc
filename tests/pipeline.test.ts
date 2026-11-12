@@ -180,3 +180,29 @@ describe("rascunho", () => {
     expect((await verifyStory(checker, written.data, sources)).problems).toEqual(["O número não está na fonte."]);
   });
 });
+
+import { googleNewsId, parseResolved, parseSignature } from "@/pipeline/google-news";
+
+describe("links do Google Notícias", () => {
+  it("extrai o identificador só de endereços do Google Notícias", () => {
+    expect(googleNewsId("https://news.google.com/rss/articles/CBMi_abc-123?oc=5")).toBe("CBMi_abc-123");
+    expect(googleNewsId("https://exemplo.com/articles/CBMi")).toBeNull();
+    expect(googleNewsId("não é url")).toBeNull();
+  });
+
+  it("lê assinatura e carimbo de tempo da página", () => {
+    expect(parseSignature('<div data-n-a-sg="AbC" data-n-a-ts="1794441094"></div>')).toEqual({
+      signature: "AbC",
+      timestamp: 1794441094,
+    });
+    expect(parseSignature("<div></div>")).toBeNull();
+  });
+
+  it("extrai o endereço do veículo e recusa o que não é http ou é do próprio Google", () => {
+    const wrap = (url: string) => `)]}'\n\n[["wrb.fr","Fbv4je","[\\"garturlres\\",\\"${url}\\",1]",null]]`;
+    expect(parseResolved(wrap("https://www.exemplo.com.br/noticia-1"))).toBe("https://www.exemplo.com.br/noticia-1");
+    expect(parseResolved(wrap("javascript:alert(1)"))).toBeNull();
+    expect(parseResolved(wrap("https://news.google.com/x"))).toBeNull();
+    expect(parseResolved("erro")).toBeNull();
+  });
+});

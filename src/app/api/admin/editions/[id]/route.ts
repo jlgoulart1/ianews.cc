@@ -36,7 +36,8 @@ export async function GET(
         ? Promise.resolve([])
         : prisma.news.findMany({
             where: { newsletterId: null },
-            orderBy: { createdAt: "desc" },
+            // Reservas do rascunho automático (têm história de origem) aparecem primeiro
+            orderBy: [{ storyId: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
             take: 50,
           }),
     ]);
@@ -94,9 +95,16 @@ export async function PUT(
       "radarContent",
       "curiosidadeTitle",
       "curiosidadeContent",
+      "toolName",
+      "toolText",
+      "toolUrl",
+      "sponsorName",
+      "sponsorText",
+      "sponsorUrl",
     ] as const) {
       if (typeof body[field] === "string") data[field] = body[field];
     }
+    if (typeof body.toolAffiliate === "boolean") data.toolAffiliate = body.toolAffiliate;
     if (data.subject !== undefined && !String(data.subject).trim()) {
       return NextResponse.json({ error: "O assunto não pode ficar vazio" }, { status: 400 });
     }

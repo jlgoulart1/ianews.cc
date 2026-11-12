@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   try {
     // Rate limiting: 5 tentativas por minuto por IP
     const ip = getClientIP(request);
-    const limiter = rateLimit(`unsubscribe:${ip}`, { limit: 5, windowMs: 60000 });
+    const limiter = await rateLimit(`unsubscribe:${ip}`, { limit: 5, windowMs: 60000 });
 
     if (!limiter.success) {
       return NextResponse.json(

@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   try {
     // Rate limiting: 5 tentativas por minuto por IP
     const ip = getClientIP(request);
-    const limiter = rateLimit(`subscribe:${ip}`, { limit: 5, windowMs: 60000 });
+    const limiter = await rateLimit(`subscribe:${ip}`, { limit: 5, windowMs: 60000 });
 
     if (!limiter.success) {
       return NextResponse.json(
@@ -20,6 +20,12 @@ export async function POST(request: Request) {
     const body = await request.json();
     const rawEmail = body.email;
 
+    // Campo-isca: pessoas não o veem; robôs que preenchem tudo caem aqui.
+    // A resposta é de sucesso, para o robô não tentar de outro jeito.
+    if (typeof body.website === "string" && body.website.trim() !== "") {
+      return NextResponse.json({ success: true });
+    }
+
     if (!isValidEmail(rawEmail)) {
       return NextResponse.json(
         { error: "Email inválido" },
@@ -29,10 +35,16 @@ export async function POST(request: Request) {
 
     const email = normalizeEmail(rawEmail);
 
+    // Indicação: vale só para inscrição nova, e ninguém indica a si mesmo
+    const ref = typeof body.ref === "string" && /^[a-z0-9]{4,16}$/.test(body.ref) ? body.ref : null;
+    const referrer = ref
+      ? await prisma.subscriber.findUnique({ where: { referralCode: ref }, select: { id: true, email: true } })
+      : null;
+
     const subscriber = await prisma.subscriber.upsert({
       where: { email },
       update: {},
-      create: { email },
+      create: { email, referredById: referrer && referrer.email !== email ? referrer.id : null },
     });
 
     // Quem já confirmou e está ativo não recebe outro email.

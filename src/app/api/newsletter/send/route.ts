@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { sendEdition, SendEditionError } from "@/lib/send-edition";
+import { alertEditor } from "@/lib/alert";
 import { timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 
@@ -33,12 +34,32 @@ async function handle(request: Request) {
     });
 
     if (!edition) {
+      // Sem edição agendada o dia passa em branco: o editor precisa saber
+      const draft = await prisma.newsletter.findFirst({
+        where: { status: "draft" },
+        orderBy: { createdAt: "desc" },
+        select: { editionNumber: true },
+      });
+      await alertEditor(
+        "Nenhuma edição saiu hoje",
+        draft
+          ? `Não havia edição agendada no disparo das 7h. A edição #${draft.editionNumber} está em rascunho, esperando revisão. Abra o painel para aprovar e enviar.`
+          : "Não havia edição agendada no disparo das 7h, e também não há rascunho. Confira se a coleta e o rascunho automático rodaram no GitHub Actions."
+      );
       return NextResponse.json({ message: "Nenhuma edição agendada para agora" });
     }
 
     const result = await sendEdition(edition.id);
+    if (result.failed > 0) {
+      await alertEditor(
+        `Edição #${edition.editionNumber} enviada com falhas`,
+        `${result.sent} emails saíram e ${result.failed} falharam. A edição ficou em envio. Abra o painel e use "Retomar envio": quem já recebeu não recebe de novo.`
+      );
+    }
     return NextResponse.json({ success: true, editionNumber: edition.editionNumber, ...result });
   } catch (error) {
+    const message = error instanceof Error ? error.message : "erro desconhecido";
+    await alertEditor("O envio automático falhou", `O disparo das 7h terminou com erro: ${message}`);
     if (error instanceof SendEditionError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
