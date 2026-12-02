@@ -1,17 +1,39 @@
 import { prisma } from "@/lib/prisma";
 import { getResend } from "@/lib/resend";
-import { renderConfirmEmail, renderReturnEmail, renderWelcomeEmail } from "@/lib/email-template";
-import { randomBytes } from "crypto";
+import {
+  renderConfirmEmail,
+  renderConfirmText,
+  renderReturnEmail,
+  renderReturnText,
+  renderWelcomeEmail,
+  renderWelcomeText,
+} from "@/lib/email-template";
+import { createHash, randomBytes } from "crypto";
 import { signConfirmToken, signUnsubscribeToken } from "@/lib/unsubscribe-token";
 
 const FROM = "IA News <newsletter@ianews.cc>";
 export const RETURN_SUBJECT = "IA News voltou. Você quer continuar recebendo?";
 const BATCH_SIZE = 100;
+const BATCH_PAUSE_MS = 600; // respeita o limite padrão de 2 requisições/segundo do Resend
 
-// O email de retorno é só para a base antiga: quem se inscreveu antes da retomada.
-// Inscrições novas recebem o email de confirmação comum.
-const RELAUNCH_DATE = new Date("2026-11-11T00:00:00-03:00");
-const OLD_BASE = { active: true, confirmedAt: null, subscribedAt: { lt: RELAUNCH_DATE } };
+/**
+ * Filtro da base antiga para o email de retorno:
+ * se RELAUNCH_DATE estiver definida no ambiente, usa essa data exata como corte;
+ * senão, considera assinantes não confirmados há mais de 24h (assim ninguém inscrito
+ * antes do deploy fica órfão e quem acabou de se inscrever recebe só a confirmação normal).
+ */
+export function oldBaseFilter(now: Date = new Date()) {
+  const envDate = process.env.RELAUNCH_DATE ? new Date(process.env.RELAUNCH_DATE) : null;
+  const cutoff =
+    envDate && !Number.isNaN(envDate.getTime())
+      ? envDate
+      : new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  return { active: true, confirmedAt: null, subscribedAt: { lt: cutoff } };
+}
+
+function replyToHeader() {
+  return process.env.EDITOR_EMAIL ? { replyTo: process.env.EDITOR_EMAIL } : {};
+}
 
 function siteUrl(): string {
   const url = process.env.NEXT_PUBLIC_SITE_URL;
@@ -51,8 +73,10 @@ export async function sendConfirmEmail(email: string): Promise<void> {
   const { error } = await getResend().emails.send({
     from: FROM,
     to: email,
+    ...replyToHeader(),
     subject: "Confirme sua inscrição no IA News",
     html: renderConfirmEmail(urls),
+    text: renderConfirmText(urls),
     headers,
   });
   if (error) throw new Error(`Resend recusou a confirmação: ${error.message}`);
@@ -92,15 +116,18 @@ export async function confirmSubscriber(email: string): Promise<void> {
       console.log(`[EMAIL_DRY_RUN] boas-vindas para ${email}`);
       return;
     }
+    const welcomeParams = {
+      unsubscribeUrl,
+      archiveUrl: `${base}/arquivo`,
+      referralUrl: `${base}/?ref=${referralCode}`,
+    };
     const { error } = await getResend().emails.send({
       from: FROM,
       to: email,
+      ...replyToHeader(),
       subject: "Bem-vindo ao IA News",
-      html: renderWelcomeEmail({
-        unsubscribeUrl,
-        archiveUrl: `${base}/arquivo`,
-        referralUrl: `${base}/?ref=${referralCode}`,
-      }),
+      html: renderWelcomeEmail(welcomeParams),
+      text: renderWelcomeText(welcomeParams),
       headers,
     });
     if (error) throw new Error(error.message);
@@ -125,17 +152,20 @@ export async function sendReturnTest(email: string): Promise<void> {
   const { error } = await getResend().emails.send({
     from: FROM,
     to: email,
+    ...replyToHeader(),
     subject: `[TESTE] ${RETURN_SUBJECT}`,
     html: renderReturnEmail(urls),
+    text: renderReturnText(urls),
     headers,
   });
   if (error) throw new Error(`Resend recusou o teste: ${error.message}`);
 }
 
 export async function returnCampaignStatus() {
+  const oldBase = oldBaseFilter();
   const [pending, sent, confirmed, inactive] = await Promise.all([
-    prisma.subscriber.count({ where: { ...OLD_BASE, returnEmailSentAt: null } }),
-    prisma.subscriber.count({ where: { ...OLD_BASE, returnEmailSentAt: { not: null } } }),
+    prisma.subscriber.count({ where: { ...oldBase, returnEmailSentAt: null } }),
+    prisma.subscriber.count({ where: { ...oldBase, returnEmailSentAt: { not: null } } }),
     prisma.subscriber.count({ where: { active: true, confirmedAt: { not: null } } }),
     prisma.subscriber.count({ where: { active: false } }),
   ]);
@@ -148,7 +178,7 @@ export async function returnCampaignStatus() {
  */
 export async function sendReturnCampaign(): Promise<{ sent: number; failed: number }> {
   const subscribers = await prisma.subscriber.findMany({
-    where: { ...OLD_BASE, returnEmailSentAt: null },
+    where: { ...oldBaseFilter(), returnEmailSentAt: null },
     select: { id: true, email: true },
   });
 
@@ -169,11 +199,25 @@ export async function sendReturnCampaign(): Promise<{ sent: number; failed: numb
       continue;
     }
 
+    const idempotencyKey = `retorno-${createHash("sha256")
+      .update(batch.map((s) => s.email).join(","))
+      .digest("hex")
+      .slice(0, 32)}`;
+
     const { error } = await getResend().batch.send(
       batch.map((s) => {
         const { headers, ...urls } = links(s.email);
-        return { from: FROM, to: s.email, subject: RETURN_SUBJECT, html: renderReturnEmail(urls), headers };
-      })
+        return {
+          from: FROM,
+          to: s.email,
+          ...replyToHeader(),
+          subject: RETURN_SUBJECT,
+          html: renderReturnEmail(urls),
+          text: renderReturnText(urls),
+          headers,
+        };
+      }),
+      { idempotencyKey }
     );
     if (error) {
       console.error("Erro do Resend no email de retorno:", error);
@@ -185,6 +229,10 @@ export async function sendReturnCampaign(): Promise<{ sent: number; failed: numb
       failed += batch.length;
     } else {
       sent += batch.length;
+    }
+
+    if (i + BATCH_SIZE < subscribers.length) {
+      await new Promise((resolve) => setTimeout(resolve, BATCH_PAUSE_MS));
     }
   }
 

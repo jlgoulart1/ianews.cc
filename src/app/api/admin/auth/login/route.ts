@@ -3,20 +3,8 @@ import {
   createSession,
   setSessionCookie,
 } from "@/lib/admin-auth";
-import { rateLimit } from "@/lib/rate-limit";
+import { getClientIP, rateLimit } from "@/lib/rate-limit";
 import { NextResponse } from "next/server";
-
-function getClientIP(request: Request): string {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) {
-    return forwardedFor.split(",")[0].trim();
-  }
-  const realIp = request.headers.get("x-real-ip");
-  if (realIp) {
-    return realIp;
-  }
-  return "unknown";
-}
 
 export async function POST(request: Request) {
   try {
