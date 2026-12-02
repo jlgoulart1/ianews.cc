@@ -48,9 +48,9 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           EDITOR_EMAIL: ${{ secrets.EDITOR_EMAIL }}
           NEXT_PUBLIC_SITE_URL: https://www.ianews.cc
-      # Limpeza de inativos (60 dias sem abrir -> reconfirmação; +7 dias -> pausa)
+      # Ativar só após aprovação do envio de reconfirmação aos assinantes.
       - name: Limpeza de inativos
-        if: github.event.schedule == '0 8 * * *' && env.HAS_UNSUBSCRIBE_SECRET == 'true'
+        if: github.event.schedule == '0 8 * * *' && env.HAS_UNSUBSCRIBE_SECRET == 'true' && vars.ENABLE_INACTIVE_CLEANUP == 'true'
         run: npm run cleanup-inactive
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
