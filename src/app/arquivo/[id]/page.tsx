@@ -5,6 +5,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { Page } from "@/components/Page";
 import { NewsletterForm } from "@/components/NewsletterForm";
+import { estimateReadingMinutes } from "@/lib/email-template";
 import { getEditionNews } from "@/lib/send-edition";
 
 export const revalidate = 300;
@@ -95,32 +96,75 @@ export default async function EdicaoPage({
     { title: newsletter.curiosidadeTitle || "Curiosidade", content: newsletter.curiosidadeContent },
   ].filter((section) => section.content?.trim());
 
-  // Mesma estrutura do email: abertura, notícias, seções
+  const minutes = estimateReadingMinutes(newsletter, news);
+  const canonicalUrl = `${SITE}/arquivo/${newsletter.editionNumber ?? newsletter.id}`;
+  const description = (
+    newsletter.intro?.trim() || news.map((n) => n.title).join(". ") || "Edição do IA News."
+  ).slice(0, 160);
+  const jsonLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    headline: newsletter.subject,
+    description,
+    inLanguage: "pt-BR",
+    datePublished: newsletter.sentAt.toISOString(),
+    dateModified: newsletter.updatedAt.toISOString(),
+    mainEntityOfPage: canonicalUrl,
+    publisher: { "@type": "Organization", name: "IA News", url: SITE },
+  }).replace(/</g, "\\u003c");
+
+  const renderItem = (item: (typeof news)[number]) => (
+    <section key={item.id} className="mt-9">
+      <h2 className="text-[21px] font-bold leading-tight text-balance">{item.title}</h2>
+      <p className="mt-2">{item.summary}</p>
+      {item.whyItMatters && (
+        <p className="mt-2.5">
+          <strong>Para você:</strong> {item.whyItMatters}
+        </p>
+      )}
+      <p className="mt-2.5 text-[15px]">
+        <a href={sanitizeUrl(item.originalUrl)} target="_blank" rel="noopener noreferrer" className="link">
+          Ler no {item.source}
+        </a>
+      </p>
+    </section>
+  );
+
+  // Mesma estrutura do email: abertura, notícias, patrocínio (se houver), ferramenta e seções
   return (
     <Page>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <article>
-        <p className="mt-12 text-sm text-muted">{formattedDate}</p>
+        <p className="mt-12 text-sm text-muted">
+          {formattedDate} · {minutes} min de leitura
+        </p>
         <h1 className="mt-1 text-[28px] font-bold leading-tight text-balance">{newsletter.subject}</h1>
         {newsletter.intro?.trim() && <p className="mt-5 whitespace-pre-line">{newsletter.intro}</p>}
 
         {news.length === 0 && <p className="mt-8 text-muted">Nenhuma notícia encontrada para esta edição.</p>}
 
-        {news.map((item) => (
-          <section key={item.id} className="mt-9">
-            <h2 className="text-[21px] font-bold leading-tight text-balance">{item.title}</h2>
-            <p className="mt-2">{item.summary}</p>
-            {item.whyItMatters && (
-              <p className="mt-2.5">
-                <strong>Para você:</strong> {item.whyItMatters}
+        {news.slice(0, 2).map(renderItem)}
+
+        {newsletter.sponsorName?.trim() && newsletter.sponsorText?.trim() && (
+          <section className="mt-9">
+            <p className="text-sm text-muted">Publicidade · {newsletter.sponsorName}</p>
+            <p className="mt-1.5 whitespace-pre-line">{newsletter.sponsorText}</p>
+            {newsletter.sponsorUrl?.trim() && (
+              <p className="mt-2.5 text-[15px]">
+                <a
+                  href={sanitizeUrl(newsletter.sponsorUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  className="link"
+                >
+                  Saiba mais
+                </a>
               </p>
             )}
-            <p className="mt-2.5 text-[15px]">
-              <a href={sanitizeUrl(item.originalUrl)} target="_blank" rel="noopener noreferrer" className="link">
-                Ler no {item.source}
-              </a>
-            </p>
           </section>
-        ))}
+        )}
+
+        {news.slice(2).map(renderItem)}
 
         {newsletter.toolName?.trim() && newsletter.toolText?.trim() && (
           <section className="mt-9">

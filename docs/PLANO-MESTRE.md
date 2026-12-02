@@ -40,7 +40,7 @@ O código do novo fluxo de edição e envio está pronto e testado localmente. F
 - [x] Alertas por email ao editor: cron sem edição agendada, envio com falha e falha da coleta no GitHub Actions (12/11)
 - [ ] Sentry para erros de aplicação
 - [x] Limite de requisições persistente, guardado no próprio Postgres, e campo-isca contra robôs na inscrição (12/11). Upstash e desafio visual ficam para quando houver abuso real
-- [ ] Atualizar o Prisma para a versão principal atual; Dependabot
+- [ ] Atualizar o Prisma para a versão principal atual (Dependabot já configurado em 02/12)
 
 ## Fase 2 — Coleta automática de notícias
 
