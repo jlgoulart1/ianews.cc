@@ -10,14 +10,20 @@ import { parseNewsInput } from "@/lib/news-input";
 import {
   applyDarkPreview,
   estimateReadingMinutes,
+  renderAdminMagicLinkEmail,
+  renderAdminMagicLinkText,
   renderConfirmEmail,
   renderConfirmText,
   renderEditionEmail,
   renderEditionText,
+  renderReconfirmEmail,
+  renderReconfirmText,
   renderReturnEmail,
   renderReturnText,
   renderWelcomeText,
 } from "@/lib/email-template";
+import { findInactiveEmails } from "@/lib/inactive";
+import { getAdminEmails, hashLoginToken, isLegacyPasswordActive, isMagicLinkEnabled } from "@/lib/admin-auth";
 import { oldBaseFilter } from "@/lib/subscriber-email";
 import { cleanSnippet, isAboutAI, normalizeUrl } from "@/pipeline/normalize";
 
@@ -302,5 +308,72 @@ describe("blocos comerciais, indicação e redes", () => {
     expect(linkedin).toContain("1. Notícia 1\nImpacto 1");
     expect(linkedin).toContain("https://x.com/arquivo/3");
     expect(whatsappText(news, "https://x.com/arquivo/3", when)).toContain("• Notícia 2");
+  });
+});
+
+describe("limpeza de inativos e login por link mágico", () => {
+  it("identifica apenas assinantes com envios suficientes e zero aberturas ou cliques", () => {
+    const mk = (email: string, opened = false, clicked = false) => ({
+      email,
+      openedAt: opened ? new Date() : null,
+      clickedAt: clicked ? new Date() : null,
+    });
+    const deliveries = [
+      ...Array.from({ length: 10 }, () => mk("inativo@x.com")),
+      ...Array.from({ length: 9 }, () => mk("poucos@x.com")),
+      ...Array.from({ length: 9 }, () => mk("abriu@x.com")),
+      mk("abriu@x.com", true),
+      ...Array.from({ length: 9 }, () => mk("clicou@x.com")),
+      mk("clicou@x.com", false, true),
+    ];
+    expect(
+      findInactiveEmails(["inativo@x.com", "poucos@x.com", "abriu@x.com", "clicou@x.com"], deliveries, 10)
+    ).toEqual(["inativo@x.com"]);
+  });
+
+  it("renderiza emails de reconfirmação e link mágico em HTML e texto puro", () => {
+    const reconfirmHtml = renderReconfirmEmail({
+      confirmUrl: "https://x/confirmar?token=1",
+      unsubscribeUrl: "https://x/unsubscribe?token=2",
+    });
+    expect(reconfirmHtml).toContain("Quero continuar recebendo");
+    expect(reconfirmHtml).toContain("prefers-color-scheme: dark");
+    expect(
+      renderReconfirmText({ confirmUrl: "https://x/confirmar?token=1", unsubscribeUrl: "https://x/u" })
+    ).toContain("https://x/confirmar?token=1");
+
+    const magicHtml = renderAdminMagicLinkEmail({
+      loginUrl: "https://x/api/admin/auth/verify?token=abc",
+      expiresMinutes: 15,
+    });
+    expect(magicHtml).toContain("Entrar no painel");
+    expect(magicHtml).toContain("15 minutos");
+    expect(
+      renderAdminMagicLinkText({ loginUrl: "https://x/api/admin/auth/verify?token=abc", expiresMinutes: 15 })
+    ).toContain("https://x/api/admin/auth/verify?token=abc");
+  });
+
+  it("controla ADMIN_EMAILS, desativa senha legada quando configurado e gera hash estável", () => {
+    const prevEmails = process.env.ADMIN_EMAILS;
+    const prevHash = process.env.ADMIN_PASSWORD_HASH;
+    delete process.env.ADMIN_EMAILS;
+    delete process.env.ADMIN_PASSWORD_HASH;
+
+    expect(isMagicLinkEnabled()).toBe(false);
+    expect(isLegacyPasswordActive()).toBe(true);
+
+    process.env.ADMIN_EMAILS = " Joao@Ianews.cc , outro@exemplo.com ";
+    expect(getAdminEmails()).toEqual(["joao@ianews.cc", "outro@exemplo.com"]);
+    expect(isMagicLinkEnabled()).toBe(true);
+    expect(isLegacyPasswordActive()).toBe(false);
+
+    expect(hashLoginToken("segredo")).toHaveLength(64);
+    expect(hashLoginToken("segredo")).toBe(hashLoginToken("segredo"));
+    expect(hashLoginToken("segredo")).not.toBe(hashLoginToken("outro"));
+
+    if (prevEmails === undefined) delete process.env.ADMIN_EMAILS;
+    else process.env.ADMIN_EMAILS = prevEmails;
+    if (prevHash === undefined) delete process.env.ADMIN_PASSWORD_HASH;
+    else process.env.ADMIN_PASSWORD_HASH = prevHash;
   });
 });

@@ -1,3 +1,4 @@
+import { isLegacyPasswordActive } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 
 async function getMetrics() {
@@ -116,7 +117,7 @@ export default async function AdminDashboardPage() {
   ]);
   const confirmed = metrics.subscribers.confirmed;
   const flagged = current?.news.filter((n) => n.reviewNotes).length ?? 0;
-  const usingLegacyPassword = !process.env.ADMIN_PASSWORD_HASH;
+  const usingLegacyPassword = isLegacyPasswordActive();
 
   return (
     <div className="space-y-8">
@@ -134,7 +135,8 @@ export default async function AdminDashboardPage() {
           className="p-4 rounded-md text-sm"
           style={{ background: "#fef2f2", border: "1px solid #fecaca", color: "#991b1b" }}
         >
-          <strong>Segurança:</strong> a variável <code>ADMIN_PASSWORD_HASH</code> não está definida neste ambiente. Configure-a na Vercel antes de remover o hash legado do código.
+          <strong>Segurança:</strong> defina <code>ADMIN_EMAILS</code> (link mágico por email) ou{" "}
+          <code>ADMIN_PASSWORD_HASH</code> na Vercel para desativar a senha legada do código.
         </div>
       )}
 

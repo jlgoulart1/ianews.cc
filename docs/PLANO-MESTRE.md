@@ -20,7 +20,7 @@ Ordem para ir ao ar: aprovar modelo e painel na branch, Fase 0 (migrations e mer
 
 O código do novo fluxo de edição e envio está pronto e testado localmente. Falta produção.
 
-- [ ] 🧑 Aplicar as migrations no banco de produção: `npx prisma migrate deploy`, com a conexão direta da Neon (sem `-pooler`). Conferido em 11/11: o banco já está sob controle de migrations, com as duas antigas registradas; faltam as cinco novas, que só adicionam tabelas e colunas. Fazer uma branch do banco na Neon antes.
+- [ ] 🧑 Aplicar as migrations no banco de produção: `npx prisma migrate deploy`, com a conexão direta da Neon (sem `-pooler`). Conferido em 11/11: o banco já está sob controle de migrations, com as duas antigas registradas; faltam as seis novas, que só adicionam tabelas e colunas. Fazer uma branch do banco na Neon antes.
 - [ ] 🧑 Configurar na Vercel: `CRON_SECRET` (qualquer valor aleatório longo), `EDITOR_EMAIL` (recebe os alertas) e `RESEND_WEBHOOK_SECRET`. Conferir `UNSUBSCRIBE_SECRET`, `RESEND_API_KEY` e `NEXT_PUBLIC_SITE_URL`.
 - [ ] 🧑 No Resend: criar o webhook para `https://www.ianews.cc/api/webhooks/resend` (eventos delivered, opened, clicked, bounced, complained), copiar o segredo para `RESEND_WEBHOOK_SECRET` e ligar o rastreamento de aberturas e cliques no domínio.
 - [ ] 🧑 Conferir SPF, DKIM e DMARC do domínio no painel do Resend.
@@ -35,7 +35,7 @@ O código do novo fluxo de edição e envio está pronto e testado localmente. F
 - [x] Testes automatizados das partes críticas: token de cancelamento, validação, template de email, envio (11/11)
 - [x] Integração contínua no GitHub Actions: typecheck, lint, testes e build a cada push (11/11)
 - [x] README real e `.env.example` (11/11)
-- [ ] 🧑 Senha do admin fora do código: definir `ADMIN_PASSWORD_HASH` na Vercel, ou trocar por link mágico por email
+- [ ] 🧑 Senha do admin fora do código: link mágico implementado em 02/12; definir `ADMIN_EMAILS` (ou `ADMIN_PASSWORD_HASH`) na Vercel para desativar a senha legada
 - [ ] Aplicar migrations automaticamente no deploy (depende da Fase 0)
 - [x] Alertas por email ao editor: cron sem edição agendada, envio com falha e falha da coleta no GitHub Actions (12/11)
 - [ ] Sentry para erros de aplicação
@@ -65,7 +65,7 @@ Detalhes em `docs/scraper-diario.md`.
 - [x] Email de boas-vindas e pergunta opcional de cargo e setor (12/11)
 - [x] Webhooks do Resend: entregas, aberturas, cliques, devoluções e denúncias por assinante; desativação automática (12/11)
 - [x] Registro de envio por assinante, para retomar envio interrompido sem duplicar (12/11)
-- [ ] Limpeza de inativos com email de reconfirmação
+- [x] Limpeza de inativos com email de reconfirmação (02/12) — 60 dias sem abrir -> aviso; +7 dias sem resposta -> pausa; só roda quando há dados de abertura do webhook
 - [x] Painel de métricas por edição (abertura, cliques por notícia) (12/11)
 
 ## Fase 4 — Crescimento
