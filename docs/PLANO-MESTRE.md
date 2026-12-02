@@ -87,12 +87,14 @@ Detalhes em `docs/scraper-diario.md`.
 
 | Decisão | Recomendação |
 | --- | --- |
-| Enviar em fim de semana | Só dias úteis no início |
+| Enviar em fim de semana | Todos os dias (decisão de 01/12) |
 | Rodapé "curadoria feita por humanos" | "Selecionado e revisado por humanos, com ajuda de IA" quando a 2.3 entrar |
 | Envio sem aprovação humana | Não. Reavaliar após 30 edições |
 | Migrar envio para Amazon SES | Acima de 3 mil assinantes |
 
 ## Registro
+
+- **01/12/2026** Auditoria pré-lançamento e melhorias na branch `retomada`: modo escuro acessível e versão em texto puro nos emails, tempo de leitura e link "Ler no site", `replyTo` para o editor, correção do corte da base antiga e pausa de lotes no email de retorno, correção de IP no login e tema/honeypot/dry-run no feedback; novas fontes (Anthropic, Meta AI, Hugging Face, ANPD, Techmeme, Google Notícias EN), filtro de termos ampliado, deduplicação de assuntos entre dias, redação automática da seção "Curiosidade", promoção de reservas e concorrência controlada no rascunho. Nada aplicado em produção.
 
 - **12/11/2026** Implementado o que faltava no código das fases 2 a 5: leitura de artigos do Google Notícias, reservas já escritas, aprovação em um clique, alertas ao editor, registro de envio por assinante com retomada, webhook e métricas do Resend, boas-vindas com pergunta de cargo e setor, indicação, limite de requisições no banco, arquivo pronto para busca (endereço por número, sitemap, RSS, imagem de compartilhamento), texto para redes, ferramenta da semana, patrocínio e página "Anuncie". Testado localmente com envio simulado. Uma migration nova, só aditiva. Nada aplicado em produção.
 

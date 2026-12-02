@@ -24,7 +24,7 @@ export function normalizeUrl(raw: string): string | null {
 // Termos que indicam que um item de feed geral é sobre IA.
 // "IA" e "AI" só contam como palavra isolada e em maiúsculas.
 const AI_TERMS =
-  /intelig[êe]ncia artificial|artificial intelligence|machine learning|aprendizado de m[áa]quina|chatbot|chatgpt|openai|anthropic|claude|gemini|copilot|deepmind|llm|deepfake|\bgpt\b|generative|generativa|nvidia|rede neural|neural network|rob[ôo]s? humanoide/i;
+  /intelig[êe]ncia artificial|artificial intelligence|machine learning|aprendizado de m[áa]quina|modelos? de linguagem|agentes? de ia|ai agents?|chatbot|chatgpt|openai|anthropic|claude|gemini|copilot|deepmind|deepseek|perplexity|midjourney|\bsora\b|grok|\bxai\b|\bllama\b|mistral|\bllm\b|deepfake|\bgpt\b|generative|generativa|nvidia|rede neural|neural network|rob[ôo]s? humanoide|\banpd\b|pl\s*2338/i;
 const AI_ACRONYM = /(^|[^\p{L}\p{N}])(IA|AI|IAs)(?![\p{L}\p{N}])/u;
 
 export function isAboutAI(text: string): boolean {

@@ -160,3 +160,46 @@ Use só o que está nas notícias.`,
     usage: result.usage,
   };
 }
+
+const curiositySchema = z.object({
+  title: z.string(),
+  content: z.string(),
+});
+
+/**
+ * Seção opcional "Curiosidade": explica um conceito de IA em linguagem didática,
+ * de preferência ligado a uma das notícias do dia e sem repetir temas recentes.
+ */
+export async function writeCuriosity(
+  call: CallJson,
+  items: Pick<Written, "title" | "summary">[],
+  recentTitles: string[] = []
+): Promise<{ title: string; content: string; usage: LlmUsage }> {
+  const avoid =
+    recentTitles.length > 0
+      ? `\n\nTemas já explicados recentemente (escolha outro conceito):\n${recentTitles.map((t) => `- ${t}`).join("\n")}`
+      : "";
+
+  const result = await call({
+    model: WRITE_MODEL,
+    effort: "medium",
+    system: `${EDITORIAL}
+
+Sua tarefa: escrever a seção "Curiosidade" da edição de hoje — um conceito de inteligência artificial explicado de forma simples e memorável para quem não é da área técnica.
+
+- Escolha um conceito que apareça nas notícias de hoje (ou, se nenhum pedir explicação, um conceito prático de IA que ajude o leitor no dia a dia).
+- title: título curto de até 65 caracteres, começando com "Curiosidade: " (ex.: "Curiosidade: o que são agentes de IA"). Sem ponto final, sem emojis, sem caixa alta.
+- content: 3 ou 4 frases curtas (até 90 palavras), usando um exemplo do cotidiano. Sem jargão sem explicação, sem links e sem inventar números ou estatísticas.
+- Não repita temas já explicados recentemente.`,
+    user: `Notícias de hoje:\n\n${items.map((item, i) => `${i + 1}. ${neutralize(item.title)}\n${neutralize(item.summary)}`).join("\n\n")}${avoid}`,
+    schema: curiositySchema,
+  });
+
+  const rawTitle = result.data.title.trim().replace(/\.$/, "");
+  const title = (/^curiosidade\s*:/i.test(rawTitle) ? rawTitle : `Curiosidade: ${rawTitle}`).slice(0, 100);
+  return {
+    title,
+    content: result.data.content.trim(),
+    usage: result.usage,
+  };
+}

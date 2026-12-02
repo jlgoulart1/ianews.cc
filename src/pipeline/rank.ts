@@ -28,13 +28,15 @@ export async function rankDay(prisma: PrismaClient, call: CallJson) {
       orderBy: { publishedAt: "desc" },
     });
 
-    const { stories, usage } = await triage(items, call);
-
     const recentNews = await prisma.news.findMany({
       where: { createdAt: { gte: new Date(now.getTime() - 7 * 24 * 3_600_000) } },
-      select: { originalUrl: true },
+      select: { originalUrl: true, title: true, newsletterId: true },
     });
     const publishedUrls = new Set(recentNews.map((n) => n.originalUrl));
+    // Manchetes das notícias que de fato entraram em edições recentes evitam repetir o mesmo fato com outra URL
+    const recentHeadlines = recentNews.filter((n) => n.newsletterId).map((n) => n.title);
+
+    const { stories, usage } = await triage(items, call, recentHeadlines);
 
     const candidates = [];
     for (const story of stories) {
@@ -57,7 +59,7 @@ export async function rankDay(prisma: PrismaClient, call: CallJson) {
         relevance: created.relevance,
         company: created.company,
         local: storyItems.some((i) => i.sourceGroup === "brasil" || i.sourceGroup === "regulacao"),
-        published: storyItems.some((i) => publishedUrls.has(i.url)),
+        published: story.alreadyCovered || storyItems.some((i) => publishedUrls.has(i.url)),
       });
     }
 

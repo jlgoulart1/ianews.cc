@@ -57,9 +57,11 @@ export function scoreStory(relevance: number, items: ScoreItem[], now: Date = ne
 
   const quality = Math.max(
     ...items.map((item) =>
-      isAggregated(item.sourceName)
-        ? AGGREGATOR_WEIGHT
-        : (GROUP_WEIGHT[item.sourceGroup as SourceGroup] ?? AGGREGATOR_WEIGHT)
+      item.sourceGroup === "oficial"
+        ? GROUP_WEIGHT.oficial
+        : isAggregated(item.sourceName)
+          ? AGGREGATOR_WEIGHT
+          : (GROUP_WEIGHT[item.sourceGroup as SourceGroup] ?? AGGREGATOR_WEIGHT)
     )
   );
 

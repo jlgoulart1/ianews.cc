@@ -65,12 +65,15 @@ async function collectSource(source: Source): Promise<Collected[]> {
     let snippet = cleanSnippet(item.contentSnippet ?? item.content);
     let sourceName = source.name;
 
-    // Google Notícias: o título vem como "Manchete - Veículo" e o trecho só repete a manchete
-    if (source.name.startsWith("Google Notícias")) {
+    // Google Notícias (BR, EN ou busca por site): o título vem como "Manchete - Veículo"
+    // e o sufixo "(via Google Notícias)" sinaliza ao rascunho que o link precisa ser resolvido.
+    if (source.url.startsWith("https://news.google.com/")) {
       const cut = title.lastIndexOf(" - ");
       if (cut > 0) {
         sourceName = `${title.slice(cut + 3)} (via Google Notícias)`.slice(0, 100);
         title = title.slice(0, cut);
+      } else {
+        sourceName = `${source.name} (via Google Notícias)`.slice(0, 100);
       }
       snippet = null;
     }

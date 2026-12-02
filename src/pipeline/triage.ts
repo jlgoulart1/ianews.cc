@@ -24,6 +24,8 @@ export interface TriagedStory {
   category: (typeof CATEGORIES)[number];
   company: string | null;
   relevance: number;
+  /** true quando a história trata exatamente do mesmo fato já publicado nos últimos dias */
+  alreadyCovered: boolean;
   /** índices dos itens de entrada que pertencem a esta história */
   itemIndexes: number[];
 }
@@ -35,6 +37,7 @@ const batchSchema = z.object({
       category: z.enum(CATEGORIES),
       company: z.string(),
       relevance: z.number(),
+      alreadyCovered: z.boolean(),
       items: z.array(z.number()),
     })
   ),
@@ -54,6 +57,7 @@ Você recebe uma lista numerada de manchetes coletadas de várias fontes. Sua ta
 2. Para cada história, escrever uma manchete neutra em português, de até 90 caracteres, sem jargão.
 3. Classificar em uma categoria e indicar a empresa principal envolvida (texto vazio se não houver uma empresa central).
 4. Dar uma nota de relevância de 0 a 10 para esse leitor.
+5. Marcar "alreadyCovered" como true apenas se houver uma lista de notícias já publicadas recentemente e a história tratar exatamente do mesmo acontecimento, sem novidade relevante. Caso contrário, false.
 
 Como dar a nota:
 - 8 a 10: muda algo que a pessoa pode usar ou precisa saber hoje. Recursos novos em ferramentas populares (ChatGPT, Gemini, Copilot, WhatsApp), regras e leis brasileiras, golpes e riscos de segurança, efeito direto em emprego ou no custo de uma empresa comum.
@@ -89,6 +93,7 @@ export function normalizeBatch(
       category: story.category,
       company: story.company.trim() || null,
       relevance: Math.max(0, Math.min(10, Math.round(story.relevance))),
+      alreadyCovered: Boolean(story.alreadyCovered),
       itemIndexes: indexes,
     });
   }
@@ -101,6 +106,7 @@ export function normalizeBatch(
       category: "outros",
       company: null,
       relevance: 2,
+      alreadyCovered: false,
       itemIndexes: [index],
     });
   }
@@ -119,7 +125,11 @@ export function applyMerges(stories: TriagedStory[], groups: number[][]): Triage
     if (valid.length < 2) continue;
     const members = valid.map((i) => stories[i]);
     const lead = members.reduce((best, s) => (s.relevance > best.relevance ? s : best));
-    result.push({ ...lead, itemIndexes: members.flatMap((s) => s.itemIndexes) });
+    result.push({
+      ...lead,
+      alreadyCovered: members.some((s) => s.alreadyCovered),
+      itemIndexes: members.flatMap((s) => s.itemIndexes),
+    });
     valid.forEach((i) => absorbed.add(i));
   }
   stories.forEach((story, i) => {
@@ -130,18 +140,24 @@ export function applyMerges(stories: TriagedStory[], groups: number[][]): Triage
 
 export async function triage(
   items: TriageItem[],
-  call: CallJson
+  call: CallJson,
+  recentHeadlines: string[] = []
 ): Promise<{ stories: TriagedStory[]; usage: LlmUsage }> {
   let usage = NO_USAGE;
   let stories: TriagedStory[] = [];
   if (items.length === 0) return { stories, usage };
+
+  const recentBlock =
+    recentHeadlines.length > 0
+      ? `Já publicamos nos últimos dias (marque alreadyCovered = true só se for o mesmo fato, sem novidade relevante):\n${recentHeadlines.map((h) => `- ${h}`).join("\n")}\n\n`
+      : "";
 
   for (let offset = 0; offset < items.length; offset += BATCH_SIZE) {
     const batch = items.slice(offset, offset + BATCH_SIZE);
     const result = await call({
       model: TRIAGE_MODEL,
       system: SYSTEM,
-      user: `Manchetes:\n\n${renderItems(batch, offset)}`,
+      user: `${recentBlock}Manchetes:\n\n${renderItems(batch, offset)}`,
       schema: batchSchema,
       maxTokens: 32000,
     });

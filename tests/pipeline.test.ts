@@ -4,8 +4,8 @@ import { selectStories, type Candidate } from "@/pipeline/select";
 import { applyMerges, normalizeBatch, triage, type TriagedStory } from "@/pipeline/triage";
 import type { CallJson } from "@/pipeline/llm";
 import { extractArticle } from "@/pipeline/article";
-import { readingOrder } from "@/pipeline/draft";
-import { verifyStory, writeStory } from "@/pipeline/write";
+import { mapLimit, readingOrder } from "@/pipeline/draft";
+import { verifyStory, writeCuriosity, writeStory } from "@/pipeline/write";
 import type { RawItem } from "@prisma/client";
 
 const NOW = new Date("2026-11-11T12:00:00Z");
@@ -32,6 +32,10 @@ describe("pontuação", () => {
     const many = [item("TechCrunch", "internacional"), item("Folha Tec", "brasil"), item("Wired", "internacional")];
     expect(scoreStory(7, many, NOW)).toBeGreaterThan(scoreStory(7, one, NOW));
     expect(scoreStory(9, one, NOW)).toBeGreaterThan(scoreStory(4, one, NOW));
+    // Fonte oficial descoberta via Google Notícias mantém peso de fonte oficial
+    const officialAgg = scoreStory(8, [item("Anthropic (via Google Notícias)", "oficial")], NOW);
+    const genericAgg = scoreStory(8, [item("Blog (via Google Notícias)", "internacional")], NOW);
+    expect(officialAgg).toBeGreaterThan(genericAgg);
   });
 
   it("notícia velha perde pontos e a pontuação fica entre 0 e 100", () => {
@@ -94,6 +98,7 @@ describe("triagem", () => {
     category: "produto" as const,
     company: "",
     relevance: 7,
+    alreadyCovered: false,
     items: [0],
     ...extra,
   });
@@ -119,26 +124,31 @@ describe("triagem", () => {
       category: "produto",
       company: null,
       relevance: 5 + i,
+      alreadyCovered: i === 0,
       itemIndexes: [i],
     }));
     const out = applyMerges(stories, [[0, 2], [1], [7, 0]]);
     expect(out).toHaveLength(2);
-    expect(out[0]).toMatchObject({ headline: "H2", itemIndexes: [0, 2] });
-    expect(out[1].headline).toBe("H1");
+    expect(out[0]).toMatchObject({ headline: "H2", alreadyCovered: true, itemIndexes: [0, 2] });
+    expect(out[1]).toMatchObject({ headline: "H1", alreadyCovered: false });
   });
 
-  it("chama o modelo uma vez por lote e soma o uso", async () => {
+  it("chama o modelo uma vez por lote, soma o uso e envia manchetes recentes", async () => {
     let calls = 0;
-    const fake = (async () => {
+    let lastUser = "";
+    const fake = (async (req: { user: string }) => {
       calls++;
+      lastUser = req.user;
       return {
-        data: { stories: [story({ items: [0, 1, 2, 3] })] },
+        data: { stories: [story({ items: [0, 1, 2, 3], alreadyCovered: true })] },
         usage: { inputTokens: 100, outputTokens: 20, costUsd: 0.001 },
       };
     }) as unknown as CallJson;
-    const out = await triage(items, fake);
+    const out = await triage(items, fake, ["Notícia de ontem"]);
     expect(calls).toBe(1);
+    expect(lastUser).toContain("Notícia de ontem");
     expect(out.stories).toHaveLength(1);
+    expect(out.stories[0].alreadyCovered).toBe(true);
     expect(out.usage.inputTokens).toBe(100);
     expect((await triage([], fake)).stories).toEqual([]);
   });
@@ -178,6 +188,35 @@ describe("rascunho", () => {
 
     const checker = (async () => ({ data: { problems: [" O número não está na fonte. ", ""] }, usage })) as unknown as CallJson;
     expect((await verifyStory(checker, written.data, sources)).problems).toEqual(["O número não está na fonte."]);
+  });
+
+  it("escreve a Curiosidade com prefixo padrão e evita temas recentes", async () => {
+    let receivedUser = "";
+    const fake = (async (req: { user: string }) => {
+      receivedUser = req.user;
+      return {
+        data: { title: "O que são agentes de IA.", content: "São programas que executam tarefas em etapas." },
+        usage: { inputTokens: 10, outputTokens: 10, costUsd: 0.001 },
+      };
+    }) as unknown as CallJson;
+    const out = await writeCuriosity(fake, [{ title: "Notícia", summary: "Resumo" }], ["Curiosidade: tokens"]);
+    expect(out.title).toBe("Curiosidade: O que são agentes de IA");
+    expect(out.content).toContain("tarefas em etapas");
+    expect(receivedUser).toContain("Curiosidade: tokens");
+  });
+
+  it("executa tarefas com concorrência limitada preservando a ordem", async () => {
+    let active = 0;
+    let peak = 0;
+    const out = await mapLimit([1, 2, 3, 4, 5], 2, async (n) => {
+      active++;
+      peak = Math.max(peak, active);
+      await new Promise((r) => setTimeout(r, 10));
+      active--;
+      return n * 10;
+    });
+    expect(out).toEqual([10, 20, 30, 40, 50]);
+    expect(peak).toBeLessThanOrEqual(2);
   });
 });
 
