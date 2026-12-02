@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { button, card, faint, field, primaryButton, messageBox, muted, text } from "@/components/admin/styles";
+import { button, card, faint, field, primaryButton, messageBox, muted, neutralButton, text } from "@/components/admin/styles";
 
 interface Status {
   subject: string;
@@ -15,6 +15,7 @@ export default function RetornoPage() {
   const [status, setStatus] = useState<Status | null>(null);
   const [testEmail, setTestEmail] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [previewTheme, setPreviewTheme] = useState<"light" | "dark">("light");
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -110,8 +111,34 @@ export default function RetornoPage() {
       </div>
 
       <div className="rounded-lg overflow-hidden" style={card}>
-        <p className="px-6 py-3 text-sm" style={{ color: muted }}>Pré-visualização</p>
-        <iframe src="/api/admin/return?preview=1" title="Pré-visualização do email de retorno" className="w-full" style={{ height: 760, border: 0, background: "#ffffff" }} />
+        <div className="px-6 py-3 flex items-center justify-between">
+          <p className="text-sm" style={{ color: muted }}>Pré-visualização</p>
+          <div className="flex items-center gap-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setPreviewTheme("light")}
+              className="px-2.5 py-1 rounded-md"
+              style={previewTheme === "light" ? primaryButton : neutralButton}
+            >
+              Claro
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreviewTheme("dark")}
+              className="px-2.5 py-1 rounded-md"
+              style={previewTheme === "dark" ? primaryButton : neutralButton}
+            >
+              Escuro
+            </button>
+          </div>
+        </div>
+        <iframe
+          key={previewTheme}
+          src={`/api/admin/return?preview=1${previewTheme === "dark" ? "&theme=dark" : ""}`}
+          title="Pré-visualização do email de retorno"
+          className="w-full"
+          style={{ height: 760, border: 0, background: previewTheme === "dark" ? "#121212" : "#ffffff" }}
+        />
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { isAuthenticated } from "@/lib/admin-auth";
+import { applyDarkPreview } from "@/lib/email-template";
 import {
   previewReturnEmail,
   returnCampaignStatus,
@@ -16,8 +17,10 @@ export async function GET(request: Request) {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
-  if (new URL(request.url).searchParams.get("preview")) {
-    return new NextResponse(previewReturnEmail(), {
+  const params = new URL(request.url).searchParams;
+  if (params.get("preview")) {
+    const html = params.get("theme") === "dark" ? applyDarkPreview(previewReturnEmail()) : previewReturnEmail();
+    return new NextResponse(html, {
       headers: { "Content-Type": "text/html; charset=utf-8" },
     });
   }

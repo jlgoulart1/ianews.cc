@@ -103,6 +103,7 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
   const [intro, setIntro] = useState("");
   const [editing, setEditing] = useState<News | null>(null);
   const [previewKey, setPreviewKey] = useState(0);
+  const [previewTheme, setPreviewTheme] = useState<"light" | "dark">("light");
   const [isPublished, setIsPublished] = useState(false);
   const [radarTitle, setRadarTitle] = useState("");
   const [radarContent, setRadarContent] = useState("");
@@ -962,26 +963,46 @@ export default function EditEditionPage({ params }: { params: Promise<{ id: stri
 
         {/* Pré-visualização: o HTML exato que vai para a caixa de entrada */}
         <div className="rounded-lg overflow-hidden" style={card}>
-          <div className="px-6 py-3 flex items-center justify-between">
+          <div className="px-6 py-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm" style={{ color: muted }}>
               Pré-visualização do email (atualiza ao salvar)
             </p>
-            <a
-              href={`/api/admin/editions/${id}/preview`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-sm hover:underline"
-              style={{ color: "#0b4fb3" }}
-            >
-              Abrir em nova aba →
-            </a>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setPreviewTheme("light")}
+                  className="px-2.5 py-1 rounded-md"
+                  style={previewTheme === "light" ? primaryButton : neutralButton}
+                >
+                  Claro
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewTheme("dark")}
+                  className="px-2.5 py-1 rounded-md"
+                  style={previewTheme === "dark" ? primaryButton : neutralButton}
+                >
+                  Escuro
+                </button>
+              </div>
+              <a
+                href={`/api/admin/editions/${id}/preview${previewTheme === "dark" ? "?theme=dark" : ""}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm hover:underline"
+                style={{ color: "#0b4fb3" }}
+              >
+                Abrir em nova aba →
+              </a>
+            </div>
           </div>
           <iframe
-            key={previewKey}
-            src={`/api/admin/editions/${id}/preview`}
+            key={`${previewKey}-${previewTheme}`}
+            src={`/api/admin/editions/${id}/preview${previewTheme === "dark" ? "?theme=dark" : ""}`}
             title="Pré-visualização do email"
             className="w-full"
-            style={{ height: 900, border: 0, background: "#ffffff" }}
+            style={{ height: 900, border: 0, background: previewTheme === "dark" ? "#121212" : "#ffffff" }}
           />
         </div>
 

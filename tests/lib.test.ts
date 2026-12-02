@@ -8,6 +8,7 @@ import {
 import { escapeHtml, isValidEmail, sanitizeUrl } from "@/lib/validation";
 import { parseNewsInput } from "@/lib/news-input";
 import {
+  applyDarkPreview,
   estimateReadingMinutes,
   renderConfirmEmail,
   renderConfirmText,
@@ -150,6 +151,7 @@ describe("template do email", () => {
     expect(withSite).toContain("1 min");
     expect(withSite).toContain("https://www.ianews.cc/arquivo/7");
     expect(withSite).toContain("Ler no site");
+    expect(applyDarkPreview(withSite)).toContain("background-color: #121212 !important;");
 
     expect(estimateReadingMinutes({ editionNumber: 1, intro: "palavra ".repeat(420) }, news)).toBe(2);
 

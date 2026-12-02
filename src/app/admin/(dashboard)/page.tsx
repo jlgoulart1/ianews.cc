@@ -1,42 +1,63 @@
 import { prisma } from "@/lib/prisma";
 
 async function getMetrics() {
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const [
     totalSubscribers,
     activeSubscribers,
+    confirmedSubscribers,
     totalNewsletters,
-    totalNews,
     recentNewsletters,
+    monthlyPipeline,
+    recentDeliveries,
+    recentOpened,
+    recentClicked,
   ] = await Promise.all([
     prisma.subscriber.count(),
     prisma.subscriber.count({ where: { active: true } }),
+    prisma.subscriber.count({ where: { active: true, confirmedAt: { not: null } } }),
     prisma.newsletter.count({ where: { status: "sent" } }),
-    prisma.news.count(),
     prisma.newsletter.findMany({
       where: { status: "sent" },
       orderBy: { sentAt: "desc" },
       take: 5,
       select: {
         id: true,
+        editionNumber: true,
         subject: true,
         sentAt: true,
         newsCount: true,
       },
     }),
+    prisma.pipelineRun.aggregate({
+      where: { startedAt: { gte: thirtyDaysAgo } },
+      _sum: { costUsd: true, inputTokens: true, outputTokens: true },
+      _count: { id: true },
+    }),
+    prisma.delivery.count({ where: { sentAt: { gte: thirtyDaysAgo } } }),
+    prisma.delivery.count({ where: { sentAt: { gte: thirtyDaysAgo }, openedAt: { not: null } } }),
+    prisma.delivery.count({ where: { sentAt: { gte: thirtyDaysAgo }, clickedAt: { not: null } } }),
   ]);
 
   return {
     subscribers: {
       total: totalSubscribers,
       active: activeSubscribers,
+      confirmed: confirmedSubscribers,
       inactive: totalSubscribers - activeSubscribers,
     },
     newsletters: {
       total: totalNewsletters,
       recent: recentNewsletters,
     },
-    news: {
-      total: totalNews,
+    pipeline: {
+      costUsd30d: monthlyPipeline._sum.costUsd ?? 0,
+      runs30d: monthlyPipeline._count.id,
+    },
+    engagement: {
+      sent30d: recentDeliveries,
+      openRate: recentDeliveries > 0 ? Math.round((recentOpened / recentDeliveries) * 100) : null,
+      clickRate: recentDeliveries > 0 ? Math.round((recentClicked / recentDeliveries) * 100) : null,
     },
   };
 }
@@ -84,18 +105,18 @@ function MetricCard({
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
-  const metrics = await getMetrics();
-  // Edição em andamento: o rascunho ou agendamento mais recente
-  const [current, confirmed, lastRuns] = await Promise.all([
+  const [metrics, current, lastRuns] = await Promise.all([
+    getMetrics(),
     prisma.newsletter.findFirst({
       where: { status: { in: ["draft", "scheduled", "sending"] } },
       orderBy: { createdAt: "desc" },
       include: { news: { select: { reviewNotes: true } } },
     }),
-    prisma.subscriber.count({ where: { active: true, confirmedAt: { not: null } } }),
     prisma.pipelineRun.findMany({ orderBy: { startedAt: "desc" }, take: 3 }),
   ]);
+  const confirmed = metrics.subscribers.confirmed;
   const flagged = current?.news.filter((n) => n.reviewNotes).length ?? 0;
+  const usingLegacyPassword = !process.env.ADMIN_PASSWORD_HASH;
 
   return (
     <div className="space-y-8">
@@ -107,6 +128,15 @@ export default async function AdminDashboardPage() {
           Visão geral
         </p>
       </div>
+
+      {usingLegacyPassword && (
+        <div
+          className="p-4 rounded-md text-sm"
+          style={{ background: "#fef2f2", border: "1px solid #fecaca", color: "#991b1b" }}
+        >
+          <strong>Segurança:</strong> a variável <code>ADMIN_PASSWORD_HASH</code> não está definida neste ambiente. Configure-a na Vercel antes de remover o hash legado do código.
+        </div>
+      )}
 
       <div
         className="p-6 rounded-lg"
@@ -162,21 +192,28 @@ export default async function AdminDashboardPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
-          title="Assinantes ativos"
-          value={metrics.subscribers.active}
-          subtitle={`${metrics.subscribers.inactive} inativos`}
+          title="Assinantes confirmados"
+          value={metrics.subscribers.confirmed}
+          subtitle={`${metrics.subscribers.active} ativos · ${metrics.subscribers.inactive} inativos`}
+        />
+        <MetricCard
+          title="Abertura (30 dias)"
+          value={metrics.engagement.openRate !== null ? `${metrics.engagement.openRate}%` : "—"}
+          subtitle={
+            metrics.engagement.clickRate !== null
+              ? `${metrics.engagement.clickRate}% cliques em ${metrics.engagement.sent30d} envios`
+              : "Aguardando envios e webhook"
+          }
         />
         <MetricCard
           title="Edições enviadas"
           value={metrics.newsletters.total}
+          subtitle={`${metrics.subscribers.total} na base total`}
         />
         <MetricCard
-          title="Notícias cadastradas"
-          value={metrics.news.total}
-        />
-        <MetricCard
-          title="Total de assinantes"
-          value={metrics.subscribers.total}
+          title="Custo de IA (30 dias)"
+          value={`US$ ${metrics.pipeline.costUsd30d.toFixed(2)}`}
+          subtitle={`${metrics.pipeline.runs30d} execuções do pipeline`}
         />
       </div>
 
@@ -197,9 +234,10 @@ export default async function AdminDashboardPage() {
         ) : (
           <div className="space-y-3">
             {metrics.newsletters.recent.map((newsletter) => (
-              <div
+              <a
                 key={newsletter.id}
-                className="flex items-center justify-between p-4 rounded-md"
+                href={`/admin/editions/${newsletter.id}`}
+                className="flex items-center justify-between p-4 rounded-md hover:opacity-90"
                 style={{
                   background: "#f6f6f7",
                   border: "1px solid #f2f2f3",
@@ -210,6 +248,7 @@ export default async function AdminDashboardPage() {
                     className="font-medium text-sm"
                     style={{ color: "#1a1a1a" }}
                   >
+                    {newsletter.editionNumber ? `#${newsletter.editionNumber} · ` : ""}
                     {newsletter.subject}
                   </p>
                   <p
@@ -230,7 +269,7 @@ export default async function AdminDashboardPage() {
                     minute: "2-digit",
                   }).format(new Date(newsletter.sentAt))}
                 </p>
-              </div>
+              </a>
             ))}
           </div>
         )}

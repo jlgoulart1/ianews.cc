@@ -69,6 +69,21 @@ export function estimateReadingMinutes(edition: EmailEdition, news: EmailNewsIte
 }
 
 /**
+ * Força a aparência do modo escuro na pré-visualização do painel,
+ * independente do tema do sistema operacional do editor.
+ */
+export function applyDarkPreview(html: string): string {
+  const darkOverride = `<style>
+    body, .email-bg { background-color: #121212 !important; }
+    .email-text { color: #ededed !important; }
+    .email-muted { color: #a3a3a3 !important; }
+    .email-link { color: #7cb3ff !important; }
+    .email-btn { background-color: #ededed !important; color: #121212 !important; }
+  </style></head>`;
+  return html.replace("</head>", darkOverride);
+}
+
+/**
  * Moldura comum de todos os emails.
  * `preheader` é o texto que aparece ao lado do assunto na caixa de entrada.
  */
