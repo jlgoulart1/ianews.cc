@@ -1,42 +1,32 @@
 import { prisma } from "@/lib/prisma";
 import { sanitizeUrl } from "@/lib/validation";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { RetroGrid } from "@/components/RetroGrid";
+import { notFound, permanentRedirect } from "next/navigation";
+import { cache } from "react";
+import { Page } from "@/components/Page";
+import { NewsletterForm } from "@/components/NewsletterForm";
+import { estimateReadingMinutes } from "@/lib/email-template";
+import { getEditionNews } from "@/lib/send-edition";
 
 export const revalidate = 300;
 
-async function getNewsletter(id: string) {
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.ianews.cc").replace(/\/$/, "");
+
+// O endereço público usa o número da edição (/arquivo/12). O id antigo continua valendo.
+const getNewsletter = cache(async (id: string) => {
   try {
-    const newsletter = await prisma.newsletter.findUnique({
-      where: { id },
+    // Só edições enviadas e marcadas como públicas aparecem no arquivo
+    return await prisma.newsletter.findFirst({
+      where: {
+        ...(/^\d{1,6}$/.test(id) ? { editionNumber: Number(id) } : { id }),
+        status: "sent",
+        isPublished: true,
+      },
     });
-    return newsletter;
   } catch {
     return null;
   }
-}
-
-async function getNewsForEdition(sentAt: Date) {
-  const weekBefore = new Date(sentAt);
-  weekBefore.setDate(weekBefore.getDate() - 7);
-
-  try {
-    const news = await prisma.news.findMany({
-      where: {
-        publishedAt: {
-          gte: weekBefore,
-          lte: sentAt,
-        },
-      },
-      orderBy: { publishedAt: "desc" },
-    });
-    return news;
-  } catch {
-    return [];
-  }
-}
+});
 
 export async function generateMetadata({
   params,
@@ -50,9 +40,26 @@ export async function generateMetadata({
     return { title: "Edição não encontrada - IA News" };
   }
 
+  const news = await getEditionNews(newsletter).catch(() => []);
+  const description = (
+    newsletter.intro?.trim() || news.map((n) => n.title).join(". ") || "Edição do IA News."
+  ).slice(0, 160);
+  const url = `${SITE}/arquivo/${newsletter.editionNumber ?? newsletter.id}`;
+
   return {
     title: `${newsletter.subject} - IA News`,
-    description: `Edição da newsletter IA News com ${newsletter.newsCount} notícias.`,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title: newsletter.subject,
+      description,
+      url,
+      type: "article",
+      locale: "pt_BR",
+      siteName: "IA News",
+      publishedTime: newsletter.sentAt?.toISOString(),
+    },
+    twitter: { card: "summary_large_image", title: newsletter.subject, description },
   };
 }
 
@@ -67,83 +74,132 @@ export default async function EdicaoPage({
   if (!newsletter || !newsletter.sentAt) {
     notFound();
   }
+  // Endereço antigo (pelo id) leva ao novo, para os buscadores verem uma página só
+  if (newsletter.editionNumber && id !== String(newsletter.editionNumber)) {
+    permanentRedirect(`/arquivo/${newsletter.editionNumber}`);
+  }
 
-  const news = await getNewsForEdition(newsletter.sentAt);
+  const news = await getEditionNews(newsletter).catch(() => []);
 
   const formattedDate = new Intl.DateTimeFormat("pt-BR", {
+    weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).format(newsletter.sentAt);
+    timeZone: "America/Sao_Paulo",
+  })
+    .format(newsletter.sentAt)
+    .replace("-feira", "");
 
+  const sections = [
+    { title: newsletter.radarTitle || "No meu radar", content: newsletter.radarContent },
+    { title: newsletter.curiosidadeTitle || "Curiosidade", content: newsletter.curiosidadeContent },
+  ].filter((section) => section.content?.trim());
+
+  const minutes = estimateReadingMinutes(newsletter, news);
+  const canonicalUrl = `${SITE}/arquivo/${newsletter.editionNumber ?? newsletter.id}`;
+  const description = (
+    newsletter.intro?.trim() || news.map((n) => n.title).join(". ") || "Edição do IA News."
+  ).slice(0, 160);
+  const jsonLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    headline: newsletter.subject,
+    description,
+    inLanguage: "pt-BR",
+    datePublished: newsletter.sentAt.toISOString(),
+    dateModified: newsletter.updatedAt.toISOString(),
+    mainEntityOfPage: canonicalUrl,
+    publisher: { "@type": "Organization", name: "IA News", url: SITE },
+  }).replace(/</g, "\\u003c");
+
+  const renderItem = (item: (typeof news)[number]) => (
+    <section key={item.id} className="mt-9">
+      <h2 className="text-[21px] font-bold leading-tight text-balance">{item.title}</h2>
+      <p className="mt-2">{item.summary}</p>
+      {item.whyItMatters && (
+        <p className="mt-2.5">
+          <strong>Para você:</strong> {item.whyItMatters}
+        </p>
+      )}
+      <p className="mt-2.5 text-[15px]">
+        <a href={sanitizeUrl(item.originalUrl)} target="_blank" rel="noopener noreferrer" className="link">
+          Ler no {item.source}
+        </a>
+      </p>
+    </section>
+  );
+
+  // Mesma estrutura do email: abertura, notícias, patrocínio (se houver), ferramenta e seções
   return (
-    <>
-      <RetroGrid />
-      <main className="min-h-screen flex flex-col items-center px-6 py-16 relative z-10">
-        <div className="max-w-2xl w-full">
-          <Link
-            href="/arquivo"
-            className="inline-block px-5 py-2 text-sm font-medium rounded-full transition-all duration-200 hover:bg-amber-500/20 hover:scale-105 backdrop-blur-xl animate-in text-amber-400"
-            style={{
-              background: 'rgba(255, 176, 0, 0.1)',
-              border: '1px solid rgba(255, 176, 0, 0.3)',
-            }}
-          >
-            ← voltar
-          </Link>
+    <Page>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+      <article>
+        <p className="mt-12 text-sm text-muted">
+          {formattedDate} · {minutes} min de leitura
+        </p>
+        <h1 className="mt-1 text-[28px] font-bold leading-tight text-balance">{newsletter.subject}</h1>
+        {newsletter.intro?.trim() && <p className="mt-5 whitespace-pre-line">{newsletter.intro}</p>}
 
-          <h1
-            className="mt-8 text-2xl sm:text-3xl font-bold tracking-tight animate-in text-amber-100"
-            style={{ fontFamily: 'var(--font-mono)' }}
-          >
-            {newsletter.subject}
-          </h1>
+        {news.length === 0 && <p className="mt-8 text-muted">Nenhuma notícia encontrada para esta edição.</p>}
 
-          <p className="mt-3 text-sm animate-in delay-1 text-amber-200/50">
-            {formattedDate} • {newsletter.newsCount} notícias
-          </p>
+        {news.slice(0, 2).map(renderItem)}
 
-          <div className="mt-10 space-y-6 animate-in delay-2">
-            {news.length > 0 ? (
-              news.map((item) => (
+        {newsletter.sponsorName?.trim() && newsletter.sponsorText?.trim() && (
+          <section className="mt-9">
+            <p className="text-sm text-muted">Publicidade · {newsletter.sponsorName}</p>
+            <p className="mt-1.5 whitespace-pre-line">{newsletter.sponsorText}</p>
+            {newsletter.sponsorUrl?.trim() && (
+              <p className="mt-2.5 text-[15px]">
                 <a
-                  key={item.id}
-                  href={sanitizeUrl(item.originalUrl)}
+                  href={sanitizeUrl(newsletter.sponsorUrl)}
                   target="_blank"
-                  rel="noopener noreferrer"
-                  className="block p-5 rounded-3xl transition-all duration-200 hover:bg-amber-500/10 hover:scale-[1.02] backdrop-blur-xl"
-                  style={{
-                    background: 'rgba(255, 176, 0, 0.05)',
-                    border: '1px solid rgba(255, 176, 0, 0.2)',
-                  }}
+                  rel="noopener noreferrer sponsored"
+                  className="link"
                 >
-                  <div className="flex items-center gap-2 text-xs mb-2 text-amber-200/50">
-                    <span className="font-medium text-amber-400">{item.source}</span>
-                    {item.category && (
-                      <>
-                        <span>•</span>
-                        <span>{item.category}</span>
-                      </>
-                    )}
-                  </div>
-                  <h2 className="font-semibold leading-snug text-amber-100">{item.title}</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-amber-200/60">
-                    {item.summary}
-                  </p>
+                  Saiba mais
                 </a>
-              ))
-            ) : (
-              <p className="text-amber-200/50">
-                Nenhuma notícia encontrada para esta edição.
               </p>
             )}
-          </div>
+          </section>
+        )}
 
-          <p className="mt-12 text-xs animate-in delay-3 text-amber-200/40">
-            curadoria feita por humanos
-          </p>
-        </div>
-      </main>
-    </>
+        {news.slice(2).map(renderItem)}
+
+        {newsletter.toolName?.trim() && newsletter.toolText?.trim() && (
+          <section className="mt-9">
+            <h2 className="text-[21px] font-bold leading-tight">Ferramenta da semana: {newsletter.toolName}</h2>
+            <p className="mt-2 whitespace-pre-line">{newsletter.toolText}</p>
+            {newsletter.toolUrl?.trim() && (
+              <p className="mt-2.5 text-[15px]">
+                <a
+                  href={sanitizeUrl(newsletter.toolUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  className="link"
+                >
+                  Conhecer {newsletter.toolName}
+                </a>
+                {newsletter.toolAffiliate && (
+                  <span className="text-muted"> Link de afiliado: o IA News pode receber uma comissão.</span>
+                )}
+              </p>
+            )}
+          </section>
+        )}
+
+        {sections.map((section) => (
+          <section key={section.title} className="mt-9">
+            <h2 className="text-[21px] font-bold leading-tight">{section.title}</h2>
+            <p className="mt-2 whitespace-pre-line">{section.content}</p>
+          </section>
+        ))}
+      </article>
+
+      <aside className="mt-14 border-t border-line pt-8">
+        <p className="mb-4 font-semibold">Receba a próxima edição no seu email. Grátis.</p>
+        <NewsletterForm />
+      </aside>
+    </Page>
   );
 }

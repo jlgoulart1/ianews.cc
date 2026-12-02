@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   try {
     // Rate limiting: 5 tentativas por minuto por IP
     const ip = getClientIP(request);
-    const limiter = rateLimit(`unsubscribe:${ip}`, { limit: 5, windowMs: 60000 });
+    const limiter = await rateLimit(`unsubscribe:${ip}`, { limit: 5, windowMs: 60000 });
 
     if (!limiter.success) {
       return NextResponse.json(
@@ -16,8 +16,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json().catch(() => ({}));
-    const token = typeof body.token === "string" ? body.token : "";
+    // O token vem no corpo (página de cancelamento) ou na URL
+    // (cancelamento em um clique via cabeçalho List-Unsubscribe).
+    const queryToken = new URL(request.url).searchParams.get("token");
+    const body = queryToken ? {} : await request.json().catch(() => ({}));
+    const token = queryToken ?? (typeof body.token === "string" ? body.token : "");
     const email = verifyUnsubscribeToken(token);
 
     if (!email) {

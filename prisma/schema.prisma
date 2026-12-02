@@ -19,8 +19,21 @@ model News {
   createdAt   DateTime @default(now())
   featured    Boolean  @default(false)
 
+  // "O que isso muda para você" (opcional, linguagem simples)
+  whyItMatters String?  @db.Text
+
+  // Preenchidos pelo rascunho automático: história de origem e avisos da verificação
+  storyId      String?
+  reviewNotes  String?  @db.Text
+
+  // Edição em que a notícia entra (relação explícita) e ordem dentro dela
+  newsletterId String?
+  position     Int      @default(0)
+  newsletter   Newsletter? @relation(fields: [newsletterId], references: [id], onDelete: SetNull)
+
   @@index([publishedAt])
   @@index([source])
+  @@index([newsletterId, position])
 }
 
 model Subscriber {
@@ -30,18 +43,41 @@ model Subscriber {
   subscribedAt DateTime @default(now())
   active       Boolean  @default(true)
 
-  @@index([active])
+  // Só recebe edições quem confirmou (clique no email de confirmação ou de retorno)
+  confirmedAt     DateTime?
+  // Quando recebeu o email "quer continuar recebendo?"
+  returnEmailSentAt DateTime?
+  // Reconfirmação para assinantes inativos (sem abrir há 60 dias)
+  reconfirmSentAt   DateTime?
+
+  // Boas-vindas e perfil opcional (cargo e setor), respondido na página de confirmação
+  welcomeSentAt DateTime?
+  role          String?
+  sector        String?
+
+  // Indicação: código do link pessoal e quem indicou
+  referralCode  String?  @unique
+  referredById  String?
+  referredBy    Subscriber?  @relation("Referral", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals     Subscriber[] @relation("Referral")
+
+  @@index([active, confirmedAt])
+  @@index([referredById])
 }
 
 model Newsletter {
   id            String    @id @default(cuid())
   editionNumber Int?      @unique
   subject       String
-  status        String    @default("sent") // draft, scheduled, sent
+  status        String    @default("sent") // draft, scheduled, sending, sent
   isPublished   Boolean   @default(false)
   sentAt        DateTime? @default(now())
   scheduledFor  DateTime?
   newsCount     Int       @default(0)
+
+  // Parágrafo de abertura e marca de rascunho gerado automaticamente
+  intro         String?   @db.Text
+  generated     Boolean   @default(false)
 
   // Conteúdo das seções (por edição)
   radarTitle         String?
@@ -49,10 +85,22 @@ model Newsletter {
   curiosidadeTitle   String?
   curiosidadeContent String?   @db.Text
 
+  // Blocos comerciais opcionais, sempre sinalizados no email
+  toolName      String?
+  toolText      String?   @db.Text
+  toolUrl       String?
+  toolAffiliate Boolean   @default(false)
+  sponsorName   String?
+  sponsorText   String?   @db.Text
+  sponsorUrl    String?
+
+  news          News[]
+  deliveries    Delivery[]
+
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @default(now()) @updatedAt
 
-  @@index([status])
+  @@index([status, scheduledFor])
   @@index([isPublished])
 }
 
@@ -87,4 +135,109 @@ model NewsletterSection {
   updatedAt DateTime @updatedAt
 
   @@index([type, active])
+}
+
+// Item bruto coletado das fontes (RSS). Matéria-prima da curadoria; apagado após 30 dias.
+model RawItem {
+  id          String   @id @default(cuid())
+  url         String   @unique
+  title       String
+  snippet     String?  @db.Text
+  sourceName  String
+  sourceGroup String   // oficial, brasil, regulacao, internacional
+  language    String   @default("pt")
+  publishedAt DateTime
+  fetchedAt   DateTime @default(now())
+
+  storyId     String?
+  story       Story?   @relation(fields: [storyId], references: [id], onDelete: SetNull)
+
+  @@index([publishedAt])
+  @@index([fetchedAt])
+  @@index([storyId])
+}
+
+// Uma história = vários itens brutos sobre o mesmo fato, com pontuação de importância.
+model Story {
+  id          String    @id @default(cuid())
+  day         DateTime  @db.Date // dia de referência (horário de Brasília)
+  headline    String
+  category    String // produto, regulacao, negocios, trabalho, seguranca, ciencia, outros
+  company     String? // empresa principal, para não repetir empresa na mesma edição
+  relevance   Int // 0 a 10: nota do modelo para o nosso público
+  score       Float // 0 a 100: pontuação final
+  sourceCount Int
+  status      String    @default("candidate") // candidate | selected
+  items       RawItem[]
+  createdAt   DateTime  @default(now())
+
+  @@index([day, score])
+}
+
+// Auditoria de cada execução do pipeline (coleta, triagem, redação)
+model PipelineRun {
+  id           String    @id @default(cuid())
+  stage        String
+  startedAt    DateTime  @default(now())
+  finishedAt   DateTime?
+  itemsIn      Int       @default(0)
+  itemsOut     Int       @default(0)
+  inputTokens  Int       @default(0)
+  outputTokens Int       @default(0)
+  costUsd      Float     @default(0)
+  error        String?   @db.Text
+
+  @@index([stage, startedAt])
+}
+
+// Registro de envio: uma linha por assinante por edição.
+// Permite retomar um envio interrompido sem duplicar e guarda o que o Resend informa depois.
+model Delivery {
+  id           String     @id @default(cuid())
+  newsletterId String
+  newsletter   Newsletter @relation(fields: [newsletterId], references: [id], onDelete: Cascade)
+  email        String
+  resendId     String?    @unique
+  sentAt       DateTime   @default(now())
+  deliveredAt  DateTime?
+  openedAt     DateTime?
+  clickedAt    DateTime?
+  bouncedAt    DateTime?
+  complainedAt DateTime?
+  clicks       Click[]
+
+  @@unique([newsletterId, email])
+}
+
+// Um clique por link por assinante (cliques repetidos não contam de novo)
+model Click {
+  id         String   @id @default(cuid())
+  deliveryId String
+  delivery   Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  url        String
+  createdAt  DateTime @default(now())
+
+  @@unique([deliveryId, url])
+}
+
+// Link mágico de uso único para login no painel administrativo
+model LoginToken {
+  id        String    @id @default(cuid())
+  email     String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email, createdAt])
+  @@index([expiresAt])
+}
+
+// Limite de requisições guardado no banco, para valer entre instâncias serverless
+model RateLimit {
+  key     String   @id
+  count   Int      @default(1)
+  resetAt DateTime
+
+  @@index([resetAt])
 }

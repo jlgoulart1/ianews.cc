@@ -1,46 +1,23 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { FeedbackButton } from "@/components/FeedbackButton";
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-space",
-  weight: ["400", "500", "600", "700"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-  weight: ["400", "500", "600", "700"],
-});
+const description =
+  "Notícias sobre IA para quem não tem tempo de acompanhar. As que importam, todo dia, em poucos minutos e em linguagem simples. Grátis.";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.ianews.cc"),
+  alternates: { types: { "application/rss+xml": "/rss.xml" } },
   title: "IA News",
-  description:
-    "Tudo sobre IA em um email por semana.",
-  keywords: ["IA", "AI", "inteligência artificial", "notícias", "tecnologia", "newsletter"],
+  description,
+  keywords: ["IA", "inteligência artificial", "notícias", "newsletter"],
   authors: [{ name: "IA News" }],
-  openGraph: {
-    title: "IA News",
-    description:
-      "Tudo sobre IA em um email por semana.",
-    type: "website",
-    locale: "pt_BR",
-  },
+  openGraph: { title: "IA News", description, type: "website", locale: "pt_BR", siteName: "IA News" },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} font-sans antialiased`}>
-        {children}
-        <FeedbackButton />
-      </body>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

@@ -1,0 +1,67 @@
+name: Coleta de notícias
+
+on:
+  schedule:
+    # 00h, 05h, 12h e 18h de Brasília (UTC-3). A das 05h prepara o Top do dia.
+    - cron: "0 3,15,21 * * *"
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+# O job só lê o repositório
+permissions:
+  contents: read
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Só indica se a chave existe. A chave em si entra apenas nas etapas que a usam,
+      # nunca na instalação de dependências.
+      HAS_ANTHROPIC_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+      HAS_UNSUBSCRIBE_SECRET: ${{ secrets.UNSUBSCRIBE_SECRET != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run collect
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # Triagem e Top do dia. Só roda se o segredo ANTHROPIC_API_KEY existir.
+      - name: Triagem
+        if: env.HAS_ANTHROPIC_KEY == 'true'
+        run: npm run rank
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # Rascunho da edição do dia: só na execução das 05h de Brasília, ou em disparo manual
+      - name: Rascunho da edição
+        if: env.HAS_ANTHROPIC_KEY == 'true' && (github.event.schedule == '0 8 * * *' || github.event_name == 'workflow_dispatch')
+        run: npm run draft
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EDITOR_EMAIL: ${{ secrets.EDITOR_EMAIL }}
+          NEXT_PUBLIC_SITE_URL: https://www.ianews.cc
+      # Ativar só após aprovação do envio de reconfirmação aos assinantes.
+      - name: Limpeza de inativos
+        if: github.event.schedule == '0 8 * * *' && env.HAS_UNSUBSCRIBE_SECRET == 'true' && vars.ENABLE_INACTIVE_CLEANUP == 'true'
+        run: npm run cleanup-inactive
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          UNSUBSCRIBE_SECRET: ${{ secrets.UNSUBSCRIBE_SECRET }}
+          EDITOR_EMAIL: ${{ secrets.EDITOR_EMAIL }}
+          NEXT_PUBLIC_SITE_URL: https://www.ianews.cc
+      # Coleta, triagem ou rascunho falharam: avisa o editor por email
+      - name: Aviso de falha
+        if: failure()
+        run: npx tsx src/scripts/alert.ts "A coleta automática falhou" "Uma etapa da coleta, da triagem ou do rascunho terminou com erro. Veja a execução em ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EDITOR_EMAIL: ${{ secrets.EDITOR_EMAIL }}

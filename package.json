@@ -6,32 +6,42 @@
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "collect": "tsx --env-file-if-exists=.env src/scripts/collect.ts",
+    "rank": "tsx --env-file-if-exists=.env src/scripts/rank.ts",
+    "draft": "tsx --env-file-if-exists=.env src/scripts/draft.ts",
+    "cleanup-inactive": "tsx --env-file-if-exists=.env src/scripts/cleanup-inactive.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.8.0",
+    "@mozilla/readability": "^0.6.0",
     "@prisma/client": "^5.22.0",
-    "@react-email/components": "^1.0.2",
-    "@types/three": "^0.182.0",
     "bcrypt": "^6.0.0",
-    "dotenv": "^17.2.3",
-    "next": "16.1.1",
+    "linkedom": "^0.18.15",
+    "next": "16.4.6",
     "prisma": "^5.22.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "react-email": "^5.1.0",
     "resend": "^6.6.0",
     "rss-parser": "^3.13.0",
-    "three": "^0.182.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/bcrypt": "^6.0.0",
-    "@types/node": "^20",
+    "@types/node": "^24.19.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.1.1",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.1.0"
+  },
+  "overrides": {
+    "eslint-plugin-react-hooks": "7.0.1"
   }
 }

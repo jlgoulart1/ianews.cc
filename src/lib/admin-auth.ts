@@ -1,15 +1,37 @@
 import { prisma } from "@/lib/prisma";
+import { normalizeEmail } from "@/lib/validation";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
 import { cookies } from "next/headers";
 
 const SESSION_COOKIE_NAME = "admin_session";
 const SESSION_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+export const MAGIC_LINK_TTL_MINUTES = 15;
 
 // Hash da senha do admin (gerado com bcrypt cost 12)
 const ADMIN_USERNAME = "admin";
-const ADMIN_PASSWORD_HASH =
-  "$2b$12$HU9cCvXQ4PbGVZHJS5cq/u69mNQT2tnUDtoPqYW5ptLvG5w6jRvEq";
+// Legado: só vale enquanto nem ADMIN_EMAILS nem ADMIN_PASSWORD_HASH estiverem definidos.
+// Assim que um deles for configurado em produção, o hash fixo deixa de ser aceito.
+const LEGACY_PASSWORD_HASH = "$2b$12$HU9cCvXQ4PbGVZHJS5cq/u69mNQT2tnUDtoPqYW5ptLvG5w6jRvEq";
+
+export function getAdminEmails(): string[] {
+  return (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => normalizeEmail(e))
+    .filter(Boolean);
+}
+
+export function isMagicLinkEnabled(): boolean {
+  return getAdminEmails().length > 0;
+}
+
+export function isLegacyPasswordActive(): boolean {
+  return !process.env.ADMIN_PASSWORD_HASH && !isMagicLinkEnabled();
+}
+
+export function isPasswordLoginEnabled(): boolean {
+  return Boolean(process.env.ADMIN_PASSWORD_HASH) || isLegacyPasswordActive();
+}
 
 export async function verifyCredentials(
   username: string,
@@ -18,7 +40,56 @@ export async function verifyCredentials(
   if (username !== ADMIN_USERNAME) {
     return false;
   }
-  return bcrypt.compare(password, ADMIN_PASSWORD_HASH);
+  const hash = process.env.ADMIN_PASSWORD_HASH || (isLegacyPasswordActive() ? LEGACY_PASSWORD_HASH : null);
+  if (!hash) return false;
+  return bcrypt.compare(password, hash);
+}
+
+export function hashLoginToken(token: string): string {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+/**
+ * Cria um token de uso único (15 min) para o email, se ele estiver em ADMIN_EMAILS.
+ * Devolve null quando o email não é autorizado; a rota sempre responde igual.
+ */
+export async function createMagicLinkToken(
+  rawEmail: string
+): Promise<{ token: string; email: string } | null> {
+  const email = normalizeEmail(rawEmail);
+  if (!getAdminEmails().includes(email)) return null;
+
+  const token = crypto.randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + MAGIC_LINK_TTL_MINUTES * 60 * 1000);
+
+  await prisma.loginToken.create({
+    data: { email, tokenHash: hashLoginToken(token), expiresAt },
+  });
+
+  // Limpa tokens vencidos de vez em quando
+  if (Math.random() < 0.2) {
+    prisma.loginToken.deleteMany({ where: { expiresAt: { lt: new Date() } } }).catch(() => {});
+  }
+
+  return { token, email };
+}
+
+/**
+ * Consome um link mágico de forma atômica (uso único e dentro da validade).
+ * Retorna true se o token era válido e foi consumido agora.
+ */
+export async function consumeMagicLinkToken(token: string): Promise<boolean> {
+  if (!token || typeof token !== "string" || token.length > 200) return false;
+  const now = new Date();
+  const result = await prisma.loginToken.updateMany({
+    where: {
+      tokenHash: hashLoginToken(token),
+      usedAt: null,
+      expiresAt: { gt: now },
+    },
+    data: { usedAt: now },
+  });
+  return result.count === 1;
 }
 
 export async function createSession(): Promise<string> {
@@ -31,7 +102,7 @@ export async function createSession(): Promise<string> {
     adminUser = await prisma.adminUser.create({
       data: {
         username: ADMIN_USERNAME,
-        passwordHash: ADMIN_PASSWORD_HASH,
+        passwordHash: process.env.ADMIN_PASSWORD_HASH || LEGACY_PASSWORD_HASH,
       },
     });
   }

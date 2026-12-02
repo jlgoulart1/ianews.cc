@@ -6,6 +6,7 @@ export function NewsletterForm() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -15,14 +16,18 @@ export function NewsletterForm() {
       const response = await fetch("/api/newsletter/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        // "ref" vem do link de indicação; "website" é o campo-isca contra robôs
+        body: JSON.stringify({
+          email,
+          website,
+          ref: new URLSearchParams(window.location.search).get("ref") ?? undefined,
+        }),
       });
-
       const data = await response.json();
 
       if (response.ok) {
         setStatus("success");
-        setMessage("Pronto! Você receberá nossa newsletter.");
+        setMessage("Quase lá. Enviamos um email para você confirmar a inscrição.");
         setEmail("");
       } else {
         setStatus("error");
@@ -35,39 +40,44 @@ export function NewsletterForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <div className="flex gap-2">
+    <form onSubmit={handleSubmit}>
+      <label htmlFor="email" className="sr-only">
+        Seu email
+      </label>
+      <div className="hidden" aria-hidden="true">
+        <label>
+          Não preencha este campo
+          <input
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+          />
+        </label>
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row">
         <input
+          id="email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="seu@email.com"
           required
           disabled={status === "loading"}
-          className="flex-1 px-5 py-3.5 text-base rounded-full outline-none transition-all disabled:opacity-50 placeholder:text-amber-400/50 text-amber-400 backdrop-blur-xl"
-          style={{
-            border: '1px solid rgba(255, 176, 0, 0.3)',
-            background: 'rgba(255, 176, 0, 0.05)',
-          }}
+          className="flex-1 rounded-lg border border-neutral-300 bg-white px-4 py-3 outline-none focus:border-neutral-900 disabled:opacity-50"
         />
         <button
           type="submit"
           disabled={status === "loading"}
-          className="px-7 py-3.5 text-base font-medium rounded-full transition-all duration-200 hover:bg-amber-500/30 hover:scale-105 disabled:opacity-50 backdrop-blur-xl text-amber-400"
-          style={{
-            background: 'rgba(255, 176, 0, 0.15)',
-            border: '1px solid rgba(255, 176, 0, 0.4)',
-          }}
+          className="rounded-lg bg-neutral-900 px-6 py-3 font-semibold text-white disabled:opacity-50"
         >
-          {status === "loading" ? "..." : "quero ler"}
+          {status === "loading" ? "Enviando..." : "Receber grátis"}
         </button>
       </div>
-
       {message && (
-        <p
-          className="text-sm"
-          style={{ color: status === "success" ? "#16a34a" : "#dc2626" }}
-        >
+        <p role="status" className={`mt-3 text-[15px] ${status === "success" ? "text-green-800" : "text-red-700"}`}>
           {message}
         </p>
       )}

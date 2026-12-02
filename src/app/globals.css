@@ -1,49 +1,43 @@
 @import "tailwindcss";
 
+/* Modelo "Direto": o mesmo dos emails. Fonte do próprio aparelho, fundo branco,
+   uma coluna alinhada à esquerda, sem animações. Só os links têm cor. */
 :root {
-  --bg: #fafafa;
-  --text: #111;
-  --text-muted: #666;
-  --accent: #111;
-  --border: #e5e5e5;
+  --bg: #ffffff;
+  --text: #1a1a1a;
+  --muted: #6b6b6b;
+  --line: #e5e5e5;
+  --link: #0b4fb3;
+  --font-system: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 @theme inline {
   --color-background: var(--bg);
   --color-foreground: var(--text);
-  --font-sans: var(--font-space);
-}
-
-html {
-  scroll-behavior: smooth;
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-link: var(--link);
+  --font-sans: var(--font-system);
 }
 
 body {
   background: var(--bg);
   color: var(--text);
+  font-family: var(--font-system);
+  font-size: 17px;
+  line-height: 1.55;
   min-height: 100vh;
 }
 
-::selection {
-  background: var(--text);
-  color: var(--bg);
-}
-
 :focus-visible {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--link);
   outline-offset: 2px;
 }
 
-/* Simple fade in */
-@keyframes fade-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+/* Link de texto: a única cor da página */
+.link {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
 }
-
-.animate-in {
-  animation: fade-in 0.6s ease-out forwards;
-}
-
-.delay-1 { animation-delay: 0.1s; opacity: 0; }
-.delay-2 { animation-delay: 0.2s; opacity: 0; }
-.delay-3 { animation-delay: 0.3s; opacity: 0; }

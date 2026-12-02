@@ -3,31 +3,22 @@ import {
   createSession,
   setSessionCookie,
 } from "@/lib/admin-auth";
-import { rateLimit } from "@/lib/rate-limit";
+import { getClientIP, rateLimit } from "@/lib/rate-limit";
 import { NextResponse } from "next/server";
-
-function getClientIP(request: Request): string {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) {
-    return forwardedFor.split(",")[0].trim();
-  }
-  const realIp = request.headers.get("x-real-ip");
-  if (realIp) {
-    return realIp;
-  }
-  return "unknown";
-}
 
 export async function POST(request: Request) {
   try {
     // Rate limiting: 5 tentativas por minuto
     const ip = getClientIP(request);
-    const limiter = rateLimit(`admin:login:${ip}`, {
+    const limiter = await rateLimit(`admin:login:${ip}`, {
       limit: 5,
       windowMs: 60 * 1000,
     });
 
-    if (!limiter.success) {
+    // Teto global: trocar de IP não dá tentativas ilimitadas contra a senha
+    const globalLimiter = await rateLimit("admin:login:global", { limit: 30, windowMs: 15 * 60 * 1000 });
+
+    if (!limiter.success || !globalLimiter.success) {
       return NextResponse.json(
         {
           error: "Muitas tentativas de login. Tente novamente em 1 minuto.",

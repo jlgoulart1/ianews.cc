@@ -1,36 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# IA News
 
-## Getting Started
+Newsletter diária e gratuita com as notícias de inteligência artificial que importam, em linguagem simples. Site: https://www.ianews.cc
 
-First, run the development server:
+- **Plano do projeto:** [`docs/PLANO-MESTRE.md`](docs/PLANO-MESTRE.md)
+- **Guia técnico e editorial (para pessoas e agentes):** [`AGENTS.md`](AGENTS.md)
+- **Projeto da coleta automática e custos:** [`docs/scraper-diario.md`](docs/scraper-diario.md)
+
+## Rodando localmente
 
 ```bash
+docker run -d --name ianews-pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=ianews -p 5432:5432 postgres:16-alpine
+cp .env.example .env
+npm install
+npx prisma migrate deploy
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Comandos
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Comando | O que faz |
+| --- | --- |
+| `npm run dev` | servidor local |
+| `npm test` | testes |
+| `npm run typecheck` e `npm run lint` | verificações |
+| `npm run collect` | coleta as notícias das fontes para o banco |
+| `npm run collect -- --dry` | mostra o que seria coletado, sem banco |

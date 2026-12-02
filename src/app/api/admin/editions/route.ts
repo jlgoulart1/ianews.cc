@@ -33,7 +33,7 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const { subject, radarTitle, radarContent, curiosidadeTitle, curiosidadeContent } = body;
+    const { subject, intro, radarTitle, radarContent, curiosidadeTitle, curiosidadeContent } = body;
 
     // Buscar próximo número de edição
     const lastEdition = await prisma.newsletter.findFirst({
@@ -48,6 +48,7 @@ export async function POST(request: Request) {
         editionNumber: nextNumber,
         subject: subject || `Edição #${nextNumber}`,
         status: "draft",
+        intro,
         radarTitle,
         radarContent,
         curiosidadeTitle,

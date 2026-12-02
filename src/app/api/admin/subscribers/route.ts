@@ -20,6 +20,7 @@ export async function GET(request: Request) {
         orderBy: { subscribedAt: "desc" },
         skip,
         take: limit,
+        include: { _count: { select: { referrals: true } } },
       }),
       prisma.subscriber.count(),
     ]);

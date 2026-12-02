@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { ROLE_LABELS } from "@/lib/profile";
 
 interface Subscriber {
   id: string;
@@ -8,6 +9,10 @@ interface Subscriber {
   name: string | null;
   subscribedAt: string;
   active: boolean;
+  confirmedAt: string | null;
+  role: string | null;
+  sector: string | null;
+  _count?: { referrals: number };
 }
 
 interface Pagination {
@@ -44,56 +49,62 @@ export default function SubscribersPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold" style={{ color: "#e8e0c8" }}>
-          Subscribers
+        <h1 className="text-2xl font-bold" style={{ color: "#1a1a1a" }}>
+          Assinantes
         </h1>
-        <p style={{ color: "rgba(232, 224, 200, 0.6)" }}>
-          {pagination ? `${pagination.total} subscribers cadastrados` : "Carregando..."}
+        <p style={{ color: "#6b6b6b" }}>
+          {pagination ? `${pagination.total} assinantes cadastrados` : "Carregando..."}
         </p>
       </div>
 
       <div
-        className="rounded-2xl overflow-hidden"
+        className="rounded-lg overflow-hidden"
         style={{
-          background: "rgba(255, 176, 0, 0.05)",
-          border: "1px solid rgba(255, 176, 0, 0.15)",
+          background: "#ffffff",
+          border: "1px solid #e5e5e5",
         }}
       >
         {loading ? (
           <div className="p-8 text-center">
-            <p style={{ color: "rgba(232, 224, 200, 0.6)" }}>Carregando...</p>
+            <p style={{ color: "#6b6b6b" }}>Carregando...</p>
           </div>
         ) : subscribers.length === 0 ? (
           <div className="p-8 text-center">
-            <p style={{ color: "rgba(232, 224, 200, 0.6)" }}>
-              Nenhum subscriber encontrado.
+            <p style={{ color: "#6b6b6b" }}>
+              Nenhum assinante encontrado.
             </p>
           </div>
         ) : (
           <table className="w-full">
             <thead>
-              <tr style={{ borderBottom: "1px solid rgba(255, 176, 0, 0.1)" }}>
+              <tr style={{ borderBottom: "1px solid #f2f2f3" }}>
                 <th
                   className="text-left p-4 text-sm font-medium"
-                  style={{ color: "rgba(232, 224, 200, 0.6)" }}
+                  style={{ color: "#6b6b6b" }}
                 >
                   Email
                 </th>
                 <th
                   className="text-left p-4 text-sm font-medium"
-                  style={{ color: "rgba(232, 224, 200, 0.6)" }}
+                  style={{ color: "#6b6b6b" }}
                 >
-                  Nome
+                  Perfil
                 </th>
                 <th
                   className="text-left p-4 text-sm font-medium"
-                  style={{ color: "rgba(232, 224, 200, 0.6)" }}
+                  style={{ color: "#6b6b6b" }}
+                >
+                  Indicações
+                </th>
+                <th
+                  className="text-left p-4 text-sm font-medium"
+                  style={{ color: "#6b6b6b" }}
                 >
                   Data
                 </th>
                 <th
                   className="text-left p-4 text-sm font-medium"
-                  style={{ color: "rgba(232, 224, 200, 0.6)" }}
+                  style={{ color: "#6b6b6b" }}
                 >
                   Status
                 </th>
@@ -103,20 +114,25 @@ export default function SubscribersPage() {
               {subscribers.map((subscriber) => (
                 <tr
                   key={subscriber.id}
-                  style={{ borderBottom: "1px solid rgba(255, 176, 0, 0.05)" }}
+                  style={{ borderBottom: "1px solid #ffffff" }}
                 >
-                  <td className="p-4" style={{ color: "#e8e0c8" }}>
+                  <td className="p-4" style={{ color: "#1a1a1a" }}>
                     {subscriber.email}
                   </td>
                   <td
                     className="p-4"
-                    style={{ color: "rgba(232, 224, 200, 0.6)" }}
+                    style={{ color: "#6b6b6b" }}
                   >
-                    {subscriber.name || "-"}
+                    {[subscriber.role ? ROLE_LABELS[subscriber.role] : null, subscriber.sector]
+                      .filter(Boolean)
+                      .join(" · ") || "-"}
+                  </td>
+                  <td className="p-4" style={{ color: "#6b6b6b" }}>
+                    {subscriber._count?.referrals || "-"}
                   </td>
                   <td
                     className="p-4 text-sm"
-                    style={{ color: "rgba(232, 224, 200, 0.5)" }}
+                    style={{ color: "#6b6b6b" }}
                   >
                     {new Intl.DateTimeFormat("pt-BR", {
                       day: "numeric",
@@ -128,13 +144,15 @@ export default function SubscribersPage() {
                     <span
                       className="px-3 py-1 rounded-full text-xs font-medium"
                       style={{
-                        background: subscriber.active
-                          ? "rgba(34, 197, 94, 0.1)"
-                          : "rgba(239, 68, 68, 0.1)",
-                        color: subscriber.active ? "#22c55e" : "#ef4444",
+                        background: !subscriber.active
+                          ? "rgba(239, 68, 68, 0.1)"
+                          : subscriber.confirmedAt
+                            ? "rgba(34, 197, 94, 0.1)"
+                            : "#f2f2f3",
+                        color: !subscriber.active ? "#b91c1c" : subscriber.confirmedAt ? "#15803d" : "#6b6b6b",
                       }}
                     >
-                      {subscriber.active ? "Ativo" : "Inativo"}
+                      {!subscriber.active ? "Inativo" : subscriber.confirmedAt ? "Confirmado" : "Aguardando confirmação"}
                     </span>
                   </td>
                 </tr>
@@ -146,11 +164,11 @@ export default function SubscribersPage() {
         {pagination && pagination.totalPages > 1 && (
           <div
             className="flex items-center justify-between p-4"
-            style={{ borderTop: "1px solid rgba(255, 176, 0, 0.1)" }}
+            style={{ borderTop: "1px solid #f2f2f3" }}
           >
             <p
               className="text-sm"
-              style={{ color: "rgba(232, 224, 200, 0.5)" }}
+              style={{ color: "#6b6b6b" }}
             >
               Página {pagination.page} de {pagination.totalPages}
             </p>
@@ -160,8 +178,8 @@ export default function SubscribersPage() {
                 disabled={currentPage === 1}
                 className="px-4 py-2 rounded-lg text-sm disabled:opacity-50"
                 style={{
-                  background: "rgba(255, 176, 0, 0.1)",
-                  color: "#ffb000",
+                  background: "#f2f2f3",
+                  color: "#1a1a1a",
                 }}
               >
                 Anterior
@@ -173,8 +191,8 @@ export default function SubscribersPage() {
                 disabled={currentPage === pagination.totalPages}
                 className="px-4 py-2 rounded-lg text-sm disabled:opacity-50"
                 style={{
-                  background: "rgba(255, 176, 0, 0.1)",
-                  color: "#ffb000",
+                  background: "#f2f2f3",
+                  color: "#1a1a1a",
                 }}
               >
                 Próxima
