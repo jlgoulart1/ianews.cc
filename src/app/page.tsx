@@ -16,11 +16,14 @@ export default function Home() {
       <main className="my-auto py-16">
         <div className="mx-auto w-full max-w-[600px] text-center">
           <h1 className="text-[34px] font-bold leading-[1.15] tracking-tight text-balance sm:text-[44px]">
-            Notícias sobre IA para quem não tem tempo de acompanhar
+            Você não tem tempo de buscar notícias sobre IA.
           </h1>
           <p className="mx-auto mt-5 max-w-[520px] text-[19px] text-muted">
-            Todo dia, as 3 a 5 que importam. Poucos minutos de leitura, em linguagem simples, com o
-            que cada uma muda para você. Grátis.
+            Mas ainda assim tem medo de ficar para trás por estar desatualizado.
+          </p>
+          <p className="mx-auto mt-4 max-w-[520px] text-[19px] text-muted">
+            Aqui enviamos um email por dia com as notícias mais relevantes sobre IA para você se
+            informar. É grátis.
           </p>
           <div className="mx-auto mt-8 max-w-[480px]">
             <NewsletterForm />
