@@ -7,7 +7,17 @@ import {
 } from "@/lib/unsubscribe-token";
 import { escapeHtml, isValidEmail, sanitizeUrl } from "@/lib/validation";
 import { parseNewsInput } from "@/lib/news-input";
-import { renderConfirmEmail, renderEditionEmail, renderReturnEmail } from "@/lib/email-template";
+import {
+  estimateReadingMinutes,
+  renderConfirmEmail,
+  renderConfirmText,
+  renderEditionEmail,
+  renderEditionText,
+  renderReturnEmail,
+  renderReturnText,
+  renderWelcomeText,
+} from "@/lib/email-template";
+import { oldBaseFilter } from "@/lib/subscriber-email";
 import { cleanSnippet, isAboutAI, normalizeUrl } from "@/pipeline/normalize";
 
 describe("token de cancelamento", () => {
@@ -127,6 +137,50 @@ describe("template do email", () => {
   it("omite seção vazia", () => {
     expect(html).not.toContain("No meu radar");
   });
+
+  it("inclui modo escuro, tempo de leitura, link para o site e versão em texto puro", () => {
+    const withSite = renderEditionEmail({
+      edition: { editionNumber: 7, curiosidadeTitle: "Curiosidade: tokens", curiosidadeContent: "Explicação simples." },
+      news,
+      unsubscribeUrl: "https://www.ianews.cc/unsubscribe?token=abc",
+      siteUrl: "https://www.ianews.cc",
+    });
+    expect(withSite).toContain("prefers-color-scheme: dark");
+    expect(withSite).toContain("#7cb3ff");
+    expect(withSite).toContain("1 min");
+    expect(withSite).toContain("https://www.ianews.cc/arquivo/7");
+    expect(withSite).toContain("Ler no site");
+
+    expect(estimateReadingMinutes({ editionNumber: 1, intro: "palavra ".repeat(420) }, news)).toBe(2);
+
+    const text = renderEditionText({
+      edition: { editionNumber: 7, curiosidadeTitle: "Curiosidade: tokens", curiosidadeContent: "Explicação simples." },
+      news,
+      unsubscribeUrl: "https://www.ianews.cc/unsubscribe?token=abc",
+      siteUrl: "https://www.ianews.cc",
+    });
+    expect(text).toContain("Para você: Muda tudo");
+    expect(text).toContain("Curiosidade: tokens");
+    expect(text).toContain("Ler no site: https://www.ianews.cc/arquivo/7");
+    expect(text).toContain("Cancelar inscrição: https://www.ianews.cc/unsubscribe?token=abc");
+    expect(renderConfirmText({ confirmUrl: "https://x/c", unsubscribeUrl: "https://x/u" })).toContain("https://x/c");
+    expect(renderReturnText({ confirmUrl: "https://x/c", unsubscribeUrl: "https://x/u" })).toContain("https://x/c");
+    expect(renderWelcomeText({ archiveUrl: "https://x/a", unsubscribeUrl: "https://x/u" })).toContain("https://x/a");
+  });
+});
+
+describe("corte da base antiga para email de retorno", () => {
+  it("usa 24h por padrão e respeita RELAUNCH_DATE quando configurada", () => {
+    const prev = process.env.RELAUNCH_DATE;
+    delete process.env.RELAUNCH_DATE;
+    const now = new Date("2026-12-01T12:00:00Z");
+    expect(oldBaseFilter(now).subscribedAt.lt.toISOString()).toBe("2026-11-30T12:00:00.000Z");
+
+    process.env.RELAUNCH_DATE = "2026-12-01T00:00:00Z";
+    expect(oldBaseFilter(now).subscribedAt.lt.toISOString()).toBe("2026-12-01T00:00:00.000Z");
+    if (prev === undefined) delete process.env.RELAUNCH_DATE;
+    else process.env.RELAUNCH_DATE = prev;
+  });
 });
 
 describe("normalização da coleta", () => {
@@ -144,6 +198,10 @@ describe("normalização da coleta", () => {
     expect(isAboutAI("Governo regula IA no Brasil")).toBe(true);
     expect(isAboutAI("Novo recurso do ChatGPT")).toBe(true);
     expect(isAboutAI("Empresa usa inteligência artificial")).toBe(true);
+    expect(isAboutAI("Senado vota PL 2338 hoje")).toBe(true);
+    expect(isAboutAI("DeepSeek lança novo modelo")).toBe(true);
+    expect(isAboutAI("ANPD abre consulta sobre dados")).toBe(true);
+    expect(isAboutAI("Empresas adotam agentes de IA")).toBe(true);
     expect(isAboutAI("A praia de Maia fica linda")).toBe(false);
     expect(isAboutAI("Ele ia ao mercado")).toBe(false);
     expect(isAboutAI("Novo celular chega ao Brasil")).toBe(false);

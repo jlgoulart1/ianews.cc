@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getResend } from "@/lib/resend";
-import { renderEditionEmail } from "@/lib/email-template";
+import { renderEditionEmail, renderEditionText } from "@/lib/email-template";
 import { signUnsubscribeToken } from "@/lib/unsubscribe-token";
 import { createHash } from "crypto";
 import type { News, Newsletter } from "@prisma/client";
@@ -70,11 +70,16 @@ function buildEmail(edition: Newsletter, news: News[], email: string, referralCo
   const oneClickUrl = new URL("/api/newsletter/unsubscribe", siteUrl);
   oneClickUrl.searchParams.set("token", token);
 
+  const templateParams = { edition, news, unsubscribeUrl: pageUrl.toString(), siteUrl, referralUrl };
+  const replyTo = process.env.EDITOR_EMAIL || undefined;
+
   return {
     from: FROM,
     to: email,
+    ...(replyTo ? { replyTo } : {}),
     subject: edition.subject,
-    html: renderEditionEmail({ edition, news, unsubscribeUrl: pageUrl.toString(), siteUrl, referralUrl }),
+    html: renderEditionEmail(templateParams),
+    text: renderEditionText(templateParams),
     headers: {
       "List-Unsubscribe": `<${oneClickUrl.toString()}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
