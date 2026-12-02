@@ -1,25 +1,48 @@
 import Link from "next/link";
 import { NewsletterForm } from "@/components/NewsletterForm";
-import { Page } from "@/components/Page";
 
 export default function Home() {
   return (
-    <Page>
-      <h1 className="mt-16 text-[34px] font-bold leading-[1.15] tracking-tight text-balance sm:text-[42px]">
-        Notícias sobre IA para quem não tem tempo de acompanhar
-      </h1>
-      <p className="mt-5 text-[19px] text-muted">
-        Todo dia, as 3 a 5 que importam. Poucos minutos de leitura, em linguagem simples, com o que
-        cada uma muda para você. Grátis.
-      </p>
-      <div className="mt-8">
-        <NewsletterForm />
-      </div>
-      <p className="mt-6 text-[15px]">
-        <Link href="/arquivo" className="link">
-          Ler as edições passadas
+    <div className="min-h-screen flex flex-col justify-between px-6 py-8">
+      <header className="mx-auto flex w-full max-w-[600px] items-baseline justify-between text-sm">
+        <Link href="/" className="text-base font-bold">
+          IA News
         </Link>
-      </p>
-    </Page>
+        <Link href="/arquivo" className="text-muted">
+          Edições
+        </Link>
+      </header>
+
+      <main className="my-auto py-16">
+        <div className="mx-auto w-full max-w-[600px] text-center">
+          <h1 className="text-[34px] font-bold leading-[1.15] tracking-tight text-balance sm:text-[44px]">
+            Notícias sobre IA para quem não tem tempo de acompanhar
+          </h1>
+          <p className="mx-auto mt-5 max-w-[520px] text-[19px] text-muted">
+            Todo dia, as 3 a 5 que importam. Poucos minutos de leitura, em linguagem simples, com o
+            que cada uma muda para você. Grátis.
+          </p>
+          <div className="mx-auto mt-8 max-w-[480px]">
+            <NewsletterForm />
+          </div>
+          <p className="mt-6 text-[15px]">
+            <Link href="/arquivo" className="link">
+              Ler as edições passadas
+            </Link>
+          </p>
+        </div>
+      </main>
+
+      <footer className="mx-auto w-full max-w-[600px] text-center text-sm text-muted">
+        Selecionado e revisado por humanos, com ajuda de IA.{" "}
+        <Link href="/feedback" className="underline underline-offset-2">
+          Enviar feedback
+        </Link>{" "}
+        ·{" "}
+        <Link href="/anuncie" className="underline underline-offset-2">
+          Anuncie
+        </Link>
+      </footer>
+    </div>
   );
 }
