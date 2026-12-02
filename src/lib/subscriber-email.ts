@@ -98,7 +98,12 @@ export async function confirmSubscriber(email: string): Promise<void> {
   const referralCode = subscriber.referralCode ?? newReferralCode();
   await prisma.subscriber.update({
     where: { id: subscriber.id },
-    data: { active: true, confirmedAt: subscriber.confirmedAt ?? new Date(), referralCode },
+    data: {
+      active: true,
+      confirmedAt: subscriber.confirmedAt ?? new Date(),
+      reconfirmSentAt: null,
+      referralCode,
+    },
   });
 
   if (subscriber.welcomeSentAt) return;

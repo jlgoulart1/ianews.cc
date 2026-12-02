@@ -47,6 +47,8 @@ model Subscriber {
   confirmedAt     DateTime?
   // Quando recebeu o email "quer continuar recebendo?"
   returnEmailSentAt DateTime?
+  // Reconfirmação para assinantes inativos (sem abrir há 60 dias)
+  reconfirmSentAt   DateTime?
 
   // Boas-vindas e perfil opcional (cargo e setor), respondido na página de confirmação
   welcomeSentAt DateTime?
@@ -216,6 +218,19 @@ model Click {
   createdAt  DateTime @default(now())
 
   @@unique([deliveryId, url])
+}
+
+// Link mágico de uso único para login no painel administrativo
+model LoginToken {
+  id        String    @id @default(cuid())
+  email     String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email, createdAt])
+  @@index([expiresAt])
 }
 
 // Limite de requisições guardado no banco, para valer entre instâncias serverless

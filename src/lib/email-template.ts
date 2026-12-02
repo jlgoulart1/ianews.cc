@@ -405,3 +405,52 @@ export function renderReturnText(params: { confirmUrl: string; unsubscribeUrl: s
     "Se você não responder, não enviaremos mais nada.",
   ].join("\n");
 }
+
+/** Email de reconfirmação para assinantes inativos há 60 dias. */
+export function renderReconfirmEmail(params: { confirmUrl: string; unsubscribeUrl: string }): string {
+  return layout({
+    preheader: "Faz tempo que você não abre o IA News. Quer continuar recebendo?",
+    body: `
+      <p class="email-text" style="${P} margin-top: 22px;">Notamos que faz algum tempo que você não abre as edições do IA News. Não queremos ocupar sua caixa de entrada se a newsletter deixou de ser útil.</p>
+      <p class="email-text" style="${P} margin-top: 12px;">Se ainda quiser receber as 3 a 5 notícias de IA mais importantes do dia, basta confirmar abaixo. Se não responder em 7 dias, pausaremos os envios automaticamente.</p>
+      <p style="margin: 24px 0 0 0;">${button("Quero continuar recebendo", params.confirmUrl)}</p>
+      <p class="email-text" style="${P} font-size: 15px; margin-top: 16px;"><a class="email-link" href="${escapeHtml(params.unsubscribeUrl)}" style="${A}">Cancelar inscrição agora</a></p>`,
+    footer: `Você recebe este email porque assina o IA News em ianews.cc. <a class="email-muted" href="${escapeHtml(params.unsubscribeUrl)}" style="color: ${MUTED}; text-decoration: underline;">Cancelar inscrição</a>`,
+  });
+}
+
+export function renderReconfirmText(params: { confirmUrl: string; unsubscribeUrl: string }): string {
+  return [
+    "IA News",
+    "",
+    "Notamos que faz algum tempo que você não abre as edições do IA News. Não queremos ocupar sua caixa de entrada se a newsletter deixou de ser útil.",
+    "",
+    "Se ainda quiser receber as notícias diárias, confirme abaixo. Se não responder em 7 dias, pausaremos os envios automaticamente.",
+    "",
+    `Quero continuar recebendo: ${params.confirmUrl}`,
+    `Cancelar inscrição agora: ${params.unsubscribeUrl}`,
+  ].join("\n");
+}
+
+/** Link mágico de acesso único ao painel administrativo. */
+export function renderAdminMagicLinkEmail(params: { loginUrl: string; expiresMinutes: number }): string {
+  return layout({
+    preheader: `Link de acesso ao painel do IA News (válido por ${params.expiresMinutes} minutos).`,
+    body: `
+      <p class="email-text" style="${P} margin-top: 22px;">Clique no botão abaixo para entrar no painel do IA News. O link vale por ${params.expiresMinutes} minutos e pode ser usado uma única vez.</p>
+      <p style="margin: 24px 0 0 0;">${button("Entrar no painel", params.loginUrl)}</p>
+      <p class="email-muted" style="${P} font-size: 15px; color: ${MUTED}; margin-top: 24px;">Se você não pediu este acesso, ignore este email.</p>`,
+    footer: "Acesso administrativo · ianews.cc",
+  });
+}
+
+export function renderAdminMagicLinkText(params: { loginUrl: string; expiresMinutes: number }): string {
+  return [
+    "IA News · Painel administrativo",
+    "",
+    `Use o link abaixo para entrar (válido por ${params.expiresMinutes} minutos, uso único):`,
+    params.loginUrl,
+    "",
+    "Se você não pediu este acesso, ignore este email.",
+  ].join("\n");
+}

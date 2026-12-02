@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "collect": "tsx --env-file-if-exists=.env src/scripts/collect.ts",
     "rank": "tsx --env-file-if-exists=.env src/scripts/rank.ts",
-    "draft": "tsx --env-file-if-exists=.env src/scripts/draft.ts"
+    "draft": "tsx --env-file-if-exists=.env src/scripts/draft.ts",
+    "cleanup-inactive": "tsx --env-file-if-exists=.env src/scripts/cleanup-inactive.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
